@@ -1,0 +1,224 @@
+\chapter{Quantum Versus AI: Two Different Problems With Two Different Deadlines}
+\label{ch:two-problems}
+
+Most organisations are about to receive two pieces of advice about the
+same subject, and they will be from the same person in the same meeting.
+\emph{``There is no quantum threat, so we do not need to act yet.''}
+\emph{``AI has broken cryptography, so we must act immediately.''}
+Both statements are wrong, and they are wrong in a way that will cost you
+time if you take either one literally. This chapter separates the two
+problems, because they have different mechanisms, different affected
+algorithms, different timelines, and different correct responses.
+
+\begin{scopebox}{Scope}
+This chapter is about the difference between the two threats and what each
+one breaks. It does not describe the new algorithms themselves, which is
+Chapter 5, and it does not cover the migration procedure, which is Part IV.
+\end{scopebox}
+
+\section{Two problems that have nothing to do with each other}
+
+\subsection{Problem one: the quantum computer}
+
+A large enough quantum computer \textemdash{} what the standards bodies
+call a \emph{cryptographically relevant quantum computer}, or CRQC \textemdash{}
+changes the rules for a specific family of mathematics. It is not faster at
+everything. It is faster, dramatically, at one particular thing, and that
+one thing happens to be the foundation of most of the world's public-key
+cryptography.
+
+That thing is \emph{factorisation}, and the algorithm that does it is
+\emph{Shor's algorithm}, published in 1994. It solves the problem of finding
+the prime factors of a large number in time polynomial in the logarithm of
+that number, on a quantum computer. The best classical algorithms need time
+exponential in the size of the number's factors. For a 2048-bit RSA key,
+the difference is between a number of operations that is unimaginably large
+and a number that a large enough machine would do in hours.
+
+The second thing quantum computers are good at is elliptic-curve discrete
+logarithms, which is the other half of the problem: for curve-based
+schemes such as ECDSA and ECDH, Shor's algorithm applies equally well.
+
+The practical consequence is blunt and total: \textbf{a CRQC breaks RSA and}
+\textbf{elliptic-curve cryptography outright}. Not weakens them. Not makes
+them slower. Breaks them, in the sense that the private key can be
+recovered from the public key in feasible time, and therefore any forgery
+is possible.
+
+\subsection{Problem two: the model that reads the mathematics}
+
+A frontier language model does not have a Shor's algorithm. It has
+something less dramatic and, for a planning document, more useful: it can
+read a specification, find the structure, and be wrong in a novel way.
+
+The July 2026 HAWK result is the template. The model found a
+non-trivial automorphism in a lattice that the scheme's designers had not
+exploited and did not know about, and turned it into a better key-recovery
+attack than existed. The consequence was not that HAWK was broken. The
+consequence was that \emph{HAWK keys must double in size} to keep the same
+security level. One parameter changed. The scheme held.
+
+This is a fundamentally different kind of event from the quantum case, and
+the distinction is worth making precisely because the December 2026
+disclosure was also about lattice mathematics and therefore gets filed under
+\emph{``the quantum one''} by people who have not read either paper.
+
+\begin{table}[htbp]
+\centering
+\caption{The two problems compared. Everything a planner needs to distinguish
+them is in the last two columns.\label{tab:two-problems-compare}}
+\small
+\begin{tabularx}{\textwidth}{L{0.19\textwidth} L{0.30\textwidth} X}
+\toprule
+& Quantum computer & AI-assisted cryptanalysis \\ \midrule
+What breaks & RSA and elliptic-curve schemes, completely & One scheme, one
+parameter, at a time \\
+Current NIST standards affected & FIPS 203, FIPS 204, FIPS 205 \textemdash{} all
+of them, eventually & Possibly one parameter of one of them \\
+Response type & \textbf{Replacement}: change the algorithm & \textbf{Tuning}:
+change a size, a mode, a parameter \\
+What it costs & Re-architect every public-key dependency, including
+certificates & Re-read the relevant specification \\
+Can you outrun it? & No. There is no larger key size that saves RSA or ECDSA. &
+Yes, for now. Key sizes went up, not the algorithm out. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{What the quantum problem does \emph{not} break}
+
+This is the part that keeps assessments honest, and it is the part that
+makes the deadline arithmetic tractable.
+
+\textbf{Symmetric encryption is fine.} Grover's algorithm gives a square-root
+speedup to brute-force search, which is the square root of nothing much in
+practice. NIST's own position in IR 8547 is that the symmetric standards are
+\emph{``significantly less vulnerable to known quantum attacks''}. AES-256
+and SHA-384 or SHA-512 need no replacement. Only a hash-length review is
+needed where collision resistance is what actually matters.
+
+This is why CNSA 2.0 keeps AES-256 as its symmetric algorithm for all
+classification levels, and why the transition plan is entirely about key
+establishment and signatures. The symmetric half of your estate is not the
+problem.
+
+\textbf{The 112-bit threshold is the yardstick, and it is the same yardstick}
+\textbf{for both sides.} NIST treats 112 bits of security as the floor for
+newly selected algorithms, and IR 8547 applies it to determine which
+algorithms are vulnerable and which are not. A classical attack on a 112-bit
+primitive is out of reach for an adversary with any plausible budget, which
+is exactly why the question \emph{``is this broken today''} has a
+well-defined answer for each algorithm and that answer does not change every
+month.
+
+\begin{evidencebox}{Evidence note}
+The AI-assisted finding is new enough that its rate is not established. One
+published instance (HAWK, July 2026) plus one theoretical lattice result
+(November 2026) is two data points, not a trend line. This book therefore
+does not forecast how many AI-assisted breaks there will be, or when. It
+gives you a process for finding out, because a process is the only thing
+that survives an unknown rate.
+\end{evidencebox}
+
+\section{The asymmetry that creates the deadline: harvest now, decrypt later}
+
+Here is the property that makes this a planning problem rather than a news
+problem.
+
+If an adversary records your encrypted traffic today, they can keep it. If
+a CRQC arrives in fifteen years, they can decrypt that recording. The
+adversary does not need to have the quantum computer when you encrypt; they
+only need it before \emph{you} need the data to be unreadable.
+
+This is called \emph{harvest now, decrypt later} and it has one decisive
+consequence: \textbf{the threat date is set by your data's secrecy
+requirement, not by the quantum computer's arrival date}. An organisation
+whose data must stay secret for twenty years has a twenty-year problem
+today, with no CRQC in existence, on no particular date.
+
+The NSA's 2 December 2026 advisory makes exactly this point, in one
+sentence: \emph{``Adversaries are already collecting encrypted information
+to decrypt once the capabilities become available.''} That sentence is the
+one that justifies urgency without requiring anyone to forecast a quantum
+computer, and it is the sentence to put in front of a board that does not
+want to hear about quantum computing.
+
+\begin{workedbox}{Worked example: the same traffic, two risk questions}
+Consider a law firm's internal document portal. Staff email a client merger
+memo to a partner, over a connection to a well-known cloud provider.
+The portal terminates TLS at the provider's edge, and the edge negotiates a
+hybrid post-quantum group by default. The memo is encrypted in transit with
+a key derived from both a classical share and an ML-KEM share.
+
+\textbf{Risk question one: \emph{``is my traffic decryptable today?''}}
+No. The hybrid group's classical half is X25519, which is unbroken by any
+known quantum algorithm at any scale. Someone who records the traffic gets
+ciphertext they cannot read.
+
+\textbf{Risk question two: \emph{``will my traffic be decryptable if a CRQC
+arrives?''}} Here the answer depends on two things, and only one of them is
+under the firm's control. It depends on how long the memo must stay
+confidential \textemdash{} a merger memo might be relevant for a decade, or
+for thirty years if it concerns a listed company \textemdash{} and it depends
+on whether the provider's edge was actually negotiating the hybrid group for
+that particular connection.
+
+The second of those is measurable. The first is a property of the business,
+and it is the one that sets the deadline. This is the difference between
+the two problems in one worked example: the AI-assisted question was
+\emph{``is my parameter set current''}, and the quantum question is
+\emph{``how long must this data stay secret''}.
+\end{workedbox}
+
+\section{Getting the response right}
+
+The two problems have one thing in common, which is why they keep being
+conflated: both are found by looking at mathematics rather than by
+attacking a running system. Both therefore produce \emph{findings about
+algorithms}, not \emph{intrusion indicators}. Neither produces a patch.
+Neither produces a signature in your logs.
+
+The correct responses differ, and confusing them produces either paralysis
+or a panic purchase.
+
+\begin{table}[htbp]
+\centering
+\caption{What each problem asks you to do, in the order it asks.\label{tab:two-responses}}
+\small
+\begin{tabularx}{\textwidth}{L{0.20\textwidth} X X}
+\toprule
+Step & If the threat is a CRQC & If the threat is AI-assisted cryptanalysis \\ \midrule
+1 & Inventory where public-key cryptography is used, at every layer & Re-read the
+specifications of the algorithms in your estate and check their parameters \\
+2 & Replace key establishment with ML-KEM, hybrid & Increase key or signature
+sizes where the current guidance says to \\
+3 & Replace signatures with ML-DSA or SLH-DSA, and rebuild the certificate chain & Re-test
+and re-benchmark; record the parameter version you are on \\
+4 & Change what your applications ask for, and how they store long-lived data & Repeat on a
+schedule, and put a date in the calendar \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Step four of the left-hand column is the one nobody plans for. Replacing the
+algorithms is a platform project. Changing what your own applications ask
+for, and how they store data that must survive for a decade, is a code
+project, and it is the only part of the programme that no vendor can do for
+you. Chapter 24 is about how to build the capacity to do it twice.
+
+\begin{keytakeaways}
+\item A CRQC breaks RSA and elliptic-curve cryptography outright. There is no
+key size that saves them. The response is replacement.
+\item Grover's algorithm does not make AES-256 breakable. NIST treats the
+symmetric standards as significantly less vulnerable. The response to the
+quantum problem is entirely about key establishment and signatures.
+\item AI-assisted cryptanalysis finds weaknesses, and a weakness usually
+means one parameter changes. The response is tuning and a recurring review.
+\item The deadline comes from harvest now, decrypt later: your data's secrecy
+requirement, not the quantum computer's arrival date.
+\item The two responses share step one \textemdash{} inventory. That is why
+the inventory is the programme, and why Chapter 20 is the longest chapter in
+this book.
+\end{keytakeaways}
+
+\newpage

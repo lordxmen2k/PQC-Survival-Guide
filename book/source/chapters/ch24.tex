@@ -1,0 +1,200 @@
+\chapter{Crypto Agility: Designing It In}
+\label{ch:agility}
+
+\idx{Crypto agility} means being able to change which algorithm you use
+without rebuilding the system that uses it. That is the whole idea, and it
+is worth one moment of thought because it is the single most valuable thing
+an organisation can build during this migration, and the one that is
+cheapest to build while the migration is happening anyway.
+
+\begin{scopebox}{Scope}
+This chapter is about designing agility into systems as they are migrated.
+It does not cover the inventory, which is Chapter 21, and it does not
+cover the vendor products that provide managed agility, which are Chapter
+25.
+\end{scopebox}
+
+\section{Why agility, and why now}
+
+There are two arguments for agility, and the second is the one that is
+usually missed.
+
+\textbf{The first argument is the migration itself.} If the algorithm is
+named in configuration, the migration is a configuration change. If it is
+hard-coded in a library that you did not write, the migration is a fork,
+and forks are how programmes die.
+
+\textbf{The second argument is July 2026.} When Anthropic found the
+non-trivial automorphism in HAWK's lattice and produced a better
+key-recovery attack, the consequence was not that HAWK was broken. The
+consequence was that \textbf{HAWK keys must double in size}. One
+parameter changed, for one scheme, and the scheme held.
+
+If that had been your scheme --- if you had adopted HAWK or a hash-based
+scheme years ago and hardcoded the parameters --- you would be starting
+the migration again. Agility is what turns \emph{``we must change a
+parameter''} into \emph{``we change a value''}.
+
+\begin{contextbox}{Context note}
+This is also why the NIST deprecation schedule is not a finish line.
+ML-KEM will be deprecated after 2030 and disallowed after 2035, and the
+backup algorithm, HQC, is already being standardised. The algorithm
+population will keep changing. A system that can be changed by editing a
+configuration file survives that; a system that embeds a specific
+parameter set in a compiled library does not.
+\end{contextbox}
+
+\section{Four things have to be true}
+
+An organisation is agile when all four of these hold. Most partial
+programmes satisfy one or two.
+
+\begin{enumerate}
+\item \textbf{The algorithm is named in configuration, not in code.} Not
+in a string literal compiled into a binary, not in a library default that
+you have to override in three call sites. In one place, named.
+
+\item \textbf{Key management can issue the new key type.} You cannot be
+agile about an algorithm your key management service will not hold a key
+for. This is why the key management question comes before the agility
+question, and why the Azure Managed HSM caveat in Chapter 7 matters.
+
+\item \textbf{The protocol can negotiate.} A key-exchange group is chosen
+at connection time, which is what makes hybrid key exchange possible at
+all. This is the layer where agility comes free, if the protocol
+supports it and the peer supports it.
+
+\item \textbf{You know where it is.} Agility without an inventory is
+agility in one place and no idea whether it is the right place. This is
+why the inventory is the prerequisite and not a separate workstream.
+\end{enumerate}
+
+\section{Where agility lives, layer by layer}
+
+\begin{table}[htbp]
+\centering
+\caption{Agility by layer. The right-hand column is the question to ask
+your own engineers, because the answer is always more specific than the
+team expects.\label{tab:agility-layers}}
+\small
+\begin{tabularx}{\textwidth}{L{0.19\textwidth} L{0.19\textwidth} X}
+\toprule
+Layer & Agility today & The question to ask \\ \midrule
+Edge and network & High. The key exchange group is negotiated at
+connection time, and the provider chooses it. & \emph{``Which groups does
+our terminator offer, and who chose that list?''} \\
+Systems and platform & Medium. Orchestrators and meshes have their own
+assumptions, and certificate issuance is usually hard-coded. &
+\emph{``Which component in our mesh chooses the key-exchange group, and}
+can we change it without a rebuild?'' \\
+Application and code & Low. This is where a century of accumulated
+assumptions lives. & \emph{``Show me the file and line where the
+algorithm name is written down. If there are more than three answers, we
+are not agile.''} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{workedbox}{Worked example: making one algorithm configurable}
+The setting is a service that signs a webhook and encrypts a payload for a
+partner, in one language, deployed twelve times a day. The algorithm name
+appears in three places and in two different libraries, and the partner
+cannot be forced to upgrade for a year.
+
+\textbf{Step one: find every occurrence.} One search across the
+repository for the algorithm names and the key sizes:
+
+\begin{Verbatim}
+grep -rniE 'rsa|ecdsa|ecdh|pkcs1|oaep|x509|pem_|2048|4096|p-256' src/ \
+  | grep -v '_test.go'
+\end{Verbatim}
+
+Three hits. One is a constant, one is a default argument, and one is in a
+test fixture that will be read by somebody in a year and believed.
+
+\textbf{Step two: name the algorithm once.} Introduce one configuration
+value --- \fld{partner.key-algorithm} --- with an explicit default of
+\fld{ECDH-P256}, and make every call site read it. The default preserves
+today's behaviour exactly, which is the point: this change must be
+invisible.
+
+\textbf{Step three: keep the old path, do not delete it.} For the year
+during which the partner cannot upgrade, the code must be able to do
+both. This is the normal shape of a migration: one switch, two
+implementations, a default that does not change until the other side is
+ready.
+
+\textbf{Step four: make the new path a real implementation, not a stub.}
+A configuration flag that selects an unimplemented branch is worse than
+no flag, because it creates the appearance of agility. If you add the
+switch before the library supports the algorithm, the switch stays in a
+branch that throws, and the next engineer assumes the migration is done.
+
+\textbf{Step five: prove it.} Change the configuration value in one
+environment and confirm the negotiated algorithm changed. The verification
+is the same forced handshake from Chapter 6, against your own service:
+
+\begin{Verbatim}
+openssl s_client -groups X25519MLKEM768 -connect service.internal:443
+\end{Verbatim}
+
+\textbf{What success looks like:} the negotiated group changes when the
+configuration value changes. That is the definition of agility, and it is
+testable in one command.
+
+\textbf{Blast radius:} none, provided the default is unchanged. The
+configuration value is the only thing you changed, and it defaults to
+today's behaviour. \textbf{Reversal:} set the value back.
+\end{workedbox}
+
+\section{The anti-patterns}
+
+\begin{description}
+\item[\textbf{The quantum-safe flag.}] A boolean called
+\fld{usePostQuantum} or a feature called \fld{quantumSafe} that turns on
+a path nobody has exercised in production. It creates a migration
+mechanism that is not agile, because the only thing you can change is
+whether it is on or off.
+
+\item[\textbf{The abstraction that leaks.}] A wrapper library that hides
+the algorithm is the right idea implemented badly when the wrapper's own
+interface exposes key sizes, curve names or algorithm identifiers. If the
+wrapper leaks, the application depends on it, and you have added a layer
+rather than removed one.
+
+\item[\textbf{The wrapper nobody adopts.}] Agility that requires every
+team to use a new library is agility for one team. The realistic pattern
+is that the platform team provides the capability and the application
+teams consume it through the interface they already use.
+
+\item[\textbf{The one-time wrapper.}] Writing a wrapper for this
+migration, with no commitment to the second one. The July 2026 result is
+the argument against: parameters change, and the wrapper will need to
+change with them.
+\end{description}
+
+\begin{measurebox}{Measurement}
+The test of agility is one question with one answer: \emph{``if we had to
+move every workload in this estate from one algorithm to another
+tomorrow, how many places would somebody have to change?''} The answer
+should be a number --- a small one, and a list --- and you should be able
+to produce it in a week. An estate that cannot answer the question does
+not have agility, whatever its documentation says.
+\end{measurebox}
+
+\begin{keytakeaways}
+\item Agility means changing the algorithm without rebuilding the system.
+There are two reasons to want it, and the second is that parameters
+change, as HAWK proved in July 2026.
+\item Four conditions: the algorithm is named in configuration, key
+management can issue the key type, the protocol can negotiate, and you know
+where it is.
+\item Agility is high at the edge, medium in the platform, and low in
+application code. That is where your effort goes.
+\item One switch, two implementations, an unchanged default. That is the
+shape of a migration that can be rolled back in a minute.
+\item A switch that selects an unimplemented branch is worse than no
+switch.
+\end{keytakeaways}
+
+\newpage

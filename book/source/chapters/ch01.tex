@@ -1,0 +1,275 @@
+\chapter{The Week That Changed the Urgency}
+\label{ch:trigger}
+
+Something happened in the first week of December 2026 that changed the
+urgency of post-quantum migration for every organisation that holds
+long-lived sensitive data. This chapter sets out exactly what happened, in
+order, and what it did and did not change. It is deliberately precise about
+the second point, because the gap between \emph{what was announced} and
+\emph{what is now technically breakable} is where most of the public writing
+about this event goes wrong.
+
+\begin{scopebox}{Scope}
+This chapter is about the December 2026 disclosures and their immediate
+consequences. It does not describe the cryptography itself, which is Chapter
+2, and it does not attempt to guess what the undisclosed discoveries were,
+because nobody outside three governments and eight companies knows, and
+guessing would be the single most damaging thing this book could do.
+\end{scopebox}
+
+\section{What happened, in order}
+
+\subsection{Monday 30 November: four papers}
+
+Anthropic released four theoretical papers on lattice cryptography. They were
+found by an unreleased internal Claude model and formalised with Lean 4 proofs
+in Anthropic's public \texttt{formal-math} repository, in commit
+\texttt{44431b0}, titled \emph{Add lattices: four papers and their Lean
+formalization}. The principal paper is \emph{Galactic Quasi-Polynomial Quantum
+Algorithms for Integral and Module Lattices}, 283 pages, carrying the
+alphaXiv identifier \texttt{2611.quantum-algorithms-module-lattices}.
+
+The result is a quasi-polynomial-time quantum algorithm for several lattice
+problems, including search \emph{Module-LWE with short secret and error}
+\textemdash{} the problem family underneath ML-KEM (FIPS 203) and ML-DSA
+(FIPS 204). In plain terms: a way, in principle, for a quantum computer to
+solve the mathematical problem that the two NIST key-agreement and signature
+standards are built on, faster than previously known.
+
+And then the part that matters more than the result: Anthropic's own summary
+says the method works \emph{``only for very large key sizes (much larger than
+are used in reality)''}, and that at real-world key sizes it remains
+\emph{``dramatically slower than the methods that already exist''}. Anthropic
+tested whether the result could be extended into a practical threat and
+concluded that it could not.
+
+What Anthropic did say was that the results \emph{``lower our long-term
+confidence in structured lattices''} while \emph{``raising our overall
+confidence in unstructured lattices''}. That sentence is the operative one
+for an enterprise. It is a signal that the structured lattice family is worth
+watching, not a notice that anything you run today is broken.
+
+\begin{evidencebox}{Evidence note}
+The four papers were a preprint, not a peer-reviewed publication, and were
+not on arXiv at the time of the research for this book. The independent
+analysis \texttt{arXiv:2612.02416}, \emph{Thermodynamic limits of a
+quasi-polynomial quantum algorithm for module lattices} (1 December 2026),
+examined the practical limits and reached a compatible conclusion. Because the
+primary work is not peer-reviewed, this book treats its practical claim as
+well-corroborated but not settled, and treats its asymptotic claim as
+reported.
+\end{evidencebox}
+
+\subsection{Tuesday 2 December: three positions in one day}
+
+Three United States government bodies published on the same subject on the
+same day, and they did not say the same thing.
+
+\begin{table}[htbp]
+\centering
+\caption{The three United States positions of 2 December 2026, and what each one is describing.}
+\label{tab:three-positions}
+\small
+\begin{tabularx}{\textwidth}{L{0.17\textwidth} L{0.20\textwidth} X}
+\toprule
+Body & Date & Position \\ \midrule
+\fld{NSA} & 2 Dec 2026 & The disclosures pose a \emph{significant threat} to
+cryptographic systems protecting sensitive information. Adversaries are
+\emph{already collecting encrypted information} to decrypt later. Owners of
+National Security Systems must \emph{immediately accelerate} the transition. \\
+\fld{ONCD + NSA + CISA} & 2 Dec 2026 & Joint statement: recent advances
+\emph{``do not present an immediate and widespread threat''} to cryptography
+in use. Industry and government should work together to \emph{expeditiously}
+upgrade digital infrastructure and cybersecurity capabilities. \\
+\fld{UK NCSC} & 3 Dec 2026 & The research \emph{``poses no practical
+threat''}. Unaffected services should continue to operate. Urges 2031
+upgrades and 2035 completion. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The NSA statement is \emph{NSA Advises Immediate Transition to Post-Quantum
+Cryptography to Protect National Security Systems}. The joint statement is
+\emph{Joint Statement on Recent Advances in Cryptographic and Cybersecurity
+Capabilities}, published by CISA and the White House. The UK position is the
+National Cyber Security Centre's guidance on timelines for migration to
+post-quantum cryptography.
+
+On the same day, eight companies \textemdash{} Amazon, Anthropic, Apple,
+Cloudflare, Google, Microsoft, OpenAI and Oracle \textemdash{} published a
+joint statement supporting the US guidance and asking organisations to
+accelerate. Elon Musk said on X that he had been busy and \emph{``missed the
+request to include SpaceX''}, which tells you how the request was made.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{../figures/fig_timeline.pdf}{\includegraphics[width=\textwidth]{../figures/fig_timeline.pdf}}{\fbox{\parbox[c][2.0in][c]{0.94\textwidth}{\centering\color{txtdim}\textit{The December 2026 trigger timeline.}[\\4pt]\color{txtdim}\small The three governmental positions of 2 December 2026, side by side.}}}
+\caption{The trigger timeline. Thirty November to three December 2026, and the positions taken on each day. The bars below the axis are the three governmental positions, which disagree with each other by design rather than by accident.\label{fig:timeline}}
+\end{figure}
+
+\section{Why the disagreement is the most useful thing that happened}
+
+A reader might expect the book to tell you which of the three governments is
+right. It will not, and the reason is not diplomatic caution. The three
+statements are not describing the same thing.
+
+The NSA is describing the long-run risk to sensitive data: the consequences
+of a cryptographically relevant quantum computer arriving after an adversary
+has already banked the ciphertext. The joint statement is describing present
+exploitability: can these disclosures be used against systems today, at
+scale? The NCSC is describing what is known today about the research itself.
+
+Each of those is a true answer to its own question. Together they form a
+complete picture, and the picture is the same one this book spends its
+length on: the migration takes years, the deadlines are published, and the
+one thing nobody disputes is that the transition must start now.
+
+\begin{workedbox}{Worked example: the same disclosure, three questions}
+Suppose your chief information security officer forwards you the three
+statements and asks: \emph{``Do we need to act this quarter?''} Here is how
+each of the three answers that question, and what you actually do with it.
+
+\textbf{If you ask the NSA.} \emph{``Is my data at risk from these
+disclosures?''} The NSA's answer is that adversaries are already collecting
+encrypted information to decrypt later, and that this presents a significant
+threat. This is the answer that justifies urgency without requiring anyone
+to forecast a quantum computer. It does not tell you which systems to touch
+first, because it does not name the algorithms involved.
+
+\textbf{If you ask the joint statement.} \emph{``Is there a live
+exploit today?''} The answer is no: the advances do not present an immediate
+and widespread threat. This is what stops an organisation from panicking,
+deferring everything, and then discovering in 2029 that its inventory was
+never built. It does not tell you to stop.
+
+\textbf{If you ask the NCSC.} \emph{``What did they actually find?''} The
+answer is that it poses no practical threat, and that unaffected services
+should continue to operate. This is the answer that tells you not to rip out
+working cryptography in a hurry.
+
+The synthesis you give your CISO is therefore: \emph{no system we run is
+broken today; no system we run is safe to leave for the end of the decade;
+the deadlines are published and they are the ones we are planning against.}
+That synthesis is defensible under all three statements simultaneously. Any
+other answer is not.
+\end{workedbox}
+
+\section{What the disclosure did not do}
+
+It did not break anything. An algorithm becoming asymptotically weaker is not
+the same as a key being recovered, and the distance between the two is
+measured in hardware years and engineering effort that no organisation
+controls.
+
+It also did not change the standards. ML-KEM, ML-DSA and SLH-DSA remain
+FIPS 203, 204 and 205. The NSA's 2 December advisory added practical
+guidance but \emph{no new algorithms and no new dates}, which is worth
+stating plainly, because it means the advisory's force is moral and
+procurement-directed rather than schedule-setting.
+
+And it did not change the deadline arithmetic, which is set by your data's
+lifetime rather than by any announcement. Chapter 3 derives that arithmetic.
+What the December 2026 disclosure did change is the \emph{cost of delay}
+in the one place where delay is free: the discovery work. That work has to
+happen anyway. After 2 December 2026, it has to happen sooner, and it has to
+happen while the organisation is also arguing about severity.
+
+\section{The July precedent: what an AI-assisted break actually looked like}
+
+Four months earlier, on 28 July 2026, Anthropic published \emph{Discovering
+cryptographic weaknesses with Claude}, describing work done with a preview
+model. Two results are relevant to what follows.
+
+First, an \emph{improved key-recovery attack on HAWK}, a post-quantum digital
+signature scheme, found by identifying a previously unexploited non-trivial
+automorphism in the lattice HAWK uses. The consequence was concrete and
+specific: \emph{HAWK keys must double in size} to retain the same security
+level. Anthropic was explicit that the result \emph{``is specific to HAWK
+and does not impact other NIST post-quantum signature candidates or
+lattice-based cryptography in general''}.
+
+Second, an improved attack on reduced-round AES, covering six and seven
+rounds. And, reported alongside, a practical attack recovering a 13-round LEA
+key in under $2^{30}$ chosen plaintexts, running in under an hour on a
+modern desktop.
+
+Anthropic partnered with ETH Zurich, Tel Aviv University and TU Berlin to
+build \emph{CryptanalysisBench}, a benchmark for evaluating the
+cryptanalytic capability of large language models.
+
+\begin{workedbox}{Worked example: what the July result tells you to do}
+The July result is the operational precedent, and it is more useful to a
+reader than the November result because it shows what a real AI-assisted
+break \emph{does} to an organisation.
+
+It did not require anyone to buy anything. It required one scheme's key
+size to change. If your estate contains HAWK anywhere \textemdash{} and many
+private PKI estates do, in the form of LMS and XMSS firmware-signing keys
+that parallel it \textemdash{} then the correct response is to re-check
+your key sizes against the current standards, not to panic about TLS.
+
+The second thing the July result establishes is that \emph{checking is now}
+\emph{a repeatable activity}. CryptanalysisBench exists precisely so that
+cryptographers can measure what models find. That is a very different
+position from 2024, when the question was whether a large language model
+could find anything at all in a mature cryptographic scheme. The answer
+changed in July 2026, and it changed in the direction of: yes, and here is
+one example.
+
+So the lesson of July is not that model-assisted cryptanalysis is broken.
+It is that \emph{you now need a recurring process to check your own
+parameters}, and that process is cheap. It is part of the discovery work in
+Chapter 20 and it is the kind of thing that can be scheduled annually.
+\end{workedbox}
+
+\section{What actually changed for you on 2 December}
+
+Four things, in descending order of how much they affect a Tuesday.
+
+\begin{enumerate}
+\item \textbf{The senior management conversation gets shorter.} Before this
+week, a post-quantum migration proposal was competing for attention against
+every other security programme on the roadmap. Now the NSA, the ONCD and
+CISA have all published, and eight large technology companies have asked
+for action, in the same week. A budget discussion about cryptographic
+inventory no longer needs to open by explaining what post-quantum
+cryptography is.
+
+\item \textbf{The regulatory obligations become nameable.} Executive Order
+14412 gives a definition you can test \textemdash{} a \emph{high impact
+system} \textemdash{} and a reporting structure you can staff. It is the
+first United States instrument that says \emph{who does what, by when},
+rather than describing the problem. Chapter 4 sets out the full set of
+obligations and which of them bind you.
+
+\item \textbf{The vendor market gets a shake.} Every provider in Part II of
+this book shipped something in the months after the disclosure, and the
+provider chapters record the dates. A vendor conversation that used to start
+with \emph{``post-quantum is on the roadmap somewhere''} now starts with a
+specific feature and a specific date, which is a much better place to
+start.
+
+\item \textbf{The cryptographic inventory becomes urgent.} This is the one
+that actually changes your quarter. The algorithms have not changed; the
+deadline has not moved; but you now have to be able to say what you run,
+where, and what it protects \textemdash{} and you cannot say that unless
+you have been looking. Chapter 20 is the procedure for looking.
+\end{enumerate}
+
+\begin{keytakeaways}
+\item The December 2026 disclosure was asymptotic. Anthropic's own words: the
+method works only for key sizes much larger than those in real use, and is
+dramatically slower than existing methods at real sizes.
+\item Three United States bodies published three different positions on
+2 December. They are describing different things, and all three are right
+about their own question.
+\item Plan against the shared position: the migration takes years, the
+deadlines are published, and the transition starts now.
+\item Nothing you run is broken. What changed is the cost of delay, and only
+in the discovery work, which has to happen anyway.
+\item The July 2026 HAWK result is the precedent to understand: a real
+AI-assisted break produced a key-size change for one scheme, and a need for
+a recurring parameter review. It did not require a purchase.
+\end{keytakeaways}
+
+\newpage

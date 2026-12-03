@@ -1,0 +1,192 @@
+\chapter{The Vendor Map, by Job}
+\label{ch:vendors}
+
+Vendors in this market are usually listed by size, which is the least
+useful way to list them. The useful way is by the job the enterprise needs
+done, because the jobs are different, the products are not substitutes,
+and the trap in every one of them is that a product in one job gets sold as
+though it did another.
+
+\begin{scopebox}{Scope}
+This chapter is a map, not a recommendation. It does not endorse any
+vendor, it does not price anything, and the claims about individual
+vendors carry the evidential class they were given in the source ledger.
+\end{scopebox}
+
+\section{The seven jobs}
+
+The taxonomy is a published one by job rather than by vendor size, and it
+is the right frame because it is the frame an enterprise buys in.
+
+\begin{table}[htbp]
+\centering
+\caption{The seven jobs. The middle column is the one that matters: what
+the product does \emph{not} do.\label{tab:vendor-jobs}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.24\textwidth} L{0.30\textwidth} X}
+\toprule
+Job & What it does not do & Who does it \\ \midrule
+1. Discovery and inventory, producing a cryptographic bill of materials &
+\textbf{Does not change any cryptography.} & IBM Explorer, Keyfactor
+Command, SandboxAQ, ISARA Advance, CryptoNext, AppViewX, Entrust, Elisity,
+Mondoo, Panaseer, SafeGuard Cyber, Q.security \\
+2. Post-quantum libraries, intellectual property and hardware security
+modules & \textbf{Does not find where old cryptography lives, and does
+not deploy itself into your applications.} & PQShield, OQTAC, CryptoNext,
+Crypto4A, Utimaco, Kudelski, Thales, Entrust nShield, SafeLogic, SEALSQ,
+WISeKey, Cosmian, Quintessence Labs \\
+3. Public key infrastructure and certificates & Does not migrate your
+applications. & Let's Encrypt, DigiCert, GlobalSign, Sectigo, GoDaddy,
+Entrust, Certum, SSL.com, ZeroSSL, Gandi, OVHcloud, Infomaniak, dogado,
+Namecheap \\
+4. Quantum-safe network and VPN & Does not touch the application layer. &
+Fortinet, Palo Alto Networks, Check Point, Cisco, Citrix NetScaler,
+Zscaler, A10, F5, Juniper, IBM NIM, Nokia, Ericsson \\
+5. Post-quantum gateways for legacy systems & Does not fix the system it
+shields, and does not remove the eventual migration. & PQShield,
+CryptoNext, Quintessence Labs, and the appliance vendors' own gateway modes \\
+6. Compensating controls for systems that cannot migrate & Does not
+post-quantum-protect anything. & Re-encryption services, data access
+governance, physical and procedural controls \\
+7. Quantum key distribution & \textbf{Is not a substitute for
+post-quantum cryptography.} It is adjacent, it needs dedicated
+hardware, and it cannot protect data at rest or authenticate a software
+update. & Falqon Systems, VentureOne, and the national programmes in the
+United Arab Emirates and Israel \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{trapbox}{Trap: the product that is sold for the wrong job}
+The most common mismatch in this market is a discovery tool sold as a
+migration, or a gateway sold as an answer. A discovery product produces
+a list. A gateway produces a protected connection to a system that is
+still classical underneath, and it has to be revisited when the system
+behind it is replaced. Neither is a migration.
+
+\textbf{Ask the question that exposes the mismatch:} \emph{``when this
+product is switched off, what is protected?}'' If the answer is \emph{``the
+same as before''}, you have bought a report, and that may be exactly what
+you needed --- but it is not a migration and it should not be costed as
+one.
+\end{trapbox}
+
+\section{The tiers, and what each tier is good for}
+
+\begin{table}[htbp]
+\centering
+\caption{The three tiers. Note what changes between them: the big tier
+ships the platform, the small tier ships the specialist answer, and the
+middle tier is where the buying advice lives.\label{tab:vendor-tiers}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.16\textwidth} L{0.30\textwidth} X}
+\toprule
+Tier & Examples & What it is good for \\ \midrule
+Big: platforms & AWS, Microsoft, Google Cloud, Oracle, Cloudflare, Akamai,
+IBM, Alibaba Cloud, Tencent, Huawei; plus the certificate authorities and
+the hardware vendors & The things you cannot buy around: the key
+management, the edge, the certificate, the module. \\
+Middle: advisory and integration & Deloitte, Accenture, Capgemini, IBM
+Consulting, TCS, PwC, KPMG, EY, NTT DATA, Eviden (Atos), Thales, Fujitsu,
+NEC, Hitachi, Toshiba, Kyndryl, Presight, Sopra Steria, Reply & A single
+programme with one accountable party. In the regulated and public sectors
+this is often the only procurement route that works. \\
+Small but prominent specialists & PQShield, OQTAC, CryptoNext, Crypto4A,
+SafeLogic, Cosmian, Quintessence Labs, SEALSQ, WISeKey, ISARA, Utimaco,
+Kudelski, IDEMIA, plus the regional specialists in Chapter 15 & The
+problems where one constraint dominates: constrained devices, a certified
+module, a specific protocol. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Akamai, and what an end-to-end claim means}
+
+One vendor claim in this chapter is worth singling out, because it is the
+only one in the survey that covers the whole path rather than one hop.
+Akamai states that hybrid \fld{X25519MLKEM768} has been generally
+available end to end since August 2026, and that it is on by default for
+client-to-edge connections \emph{and} for Akamai-to-Akamai connections.
+
+\begin{evidencebox}{Evidence note}
+That is a vendor statement about its own product, and it is marked as
+such. It is also the reason Akamai appears differently from the other
+content delivery networks in this book: the other networks negotiate the
+hybrid group with the client but the connection from the edge back to the
+origin is a separate matter, and Akamai's claim covers both legs. If your
+estate is on Akamai, that is worth asking about specifically, because it
+removes one of the two gaps that Chapter 6 spends most of its time on.
+\end{evidencebox}
+
+\section{Certificate lifecycle management, compared}
+
+A December 2026 review compared the three platforms that matter for
+private certificate migration:
+
+\begin{table}[htbp]
+\centering
+\caption{Certificate lifecycle management platforms for the post-quantum
+move.\label{tab:clm-compare}}
+\small
+\begin{tabularx}{\textwidth}{L{0.22\textwidth} L{0.30\textwidth} X}
+\toprule
+Platform & Position & Note \\ \midrule
+DigiCert Trust Lifecycle Manager & Furthest along on private
+post-quantum certificates & ML-DSA in Private CA and Trust Lifecycle
+Manager, with hardware security module requirements for ML-DSA and
+SLH-DSA \\
+Keyfactor Command & Discovery and ML-DSA enrolment paths & The discovery
+half is the same job as the first row of Table~\ref{tab:vendor-jobs} \\
+Sectigo Certificate Manager & ACME, SCEP and EST automation, with
+experimental private post-quantum support & The review notes that
+experimental support is never presented as production-ready \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{How to buy}
+
+Six questions, and they are the same six whatever product you are
+looking at. If a vendor cannot answer all six in writing, the answer is
+not no, but later, at a higher price.
+
+\begin{enumerate}
+\item \textbf{What is the evidential class of your claim?} Vendor-reported,
+or independently measured? The distinction matters more than the claim.
+
+\item \textbf{What exactly is post-quantum today, on which leg?} Name the
+connection. \emph{``We support post-quantum''} is not an answer; \emph{``the
+client-to-edge leg negotiates \fld{X25519MLKEM768}''} is.
+
+\item \textbf{What is the algorithm identifier, and is it in an RFC?} For
+IPsec, the answer is currently no: \fld{draft-ietf-ipsecme-ikev2-mlkem}
+has not been published, so implementations use pre-RFC identifiers.
+
+\item \textbf{What happens when the algorithm changes?} \emph{``We will
+support the next one''} is a statement about agility, and it should be
+tested by asking how many changes are needed.
+
+\item \textbf{Which tier, region and service do I need it in?} Post-quantum
+key types in Azure Key Vault exist in some tier and region combinations
+only, and Managed HSM does not support them natively.
+
+\item \textbf{What is the rollback?} Every step in this book carries a
+reversal, and a vendor whose change cannot be reversed is a vendor whose
+change you should not make during business hours.
+\end{enumerate}
+
+\begin{keytakeaways}
+\item Buy by job, not by size. The seven jobs are different and the
+products are not substitutes.
+\item Discovery does not change any cryptography. A gateway does not fix
+the system behind it. Ask what is protected when the product is switched
+off.
+\item The middle tier exists for a reason: in the regulated and public
+sectors it is often the only procurement route that works.
+\item Six questions, the same six for every product. The answer you want
+in writing, from the vendor, before you buy.
+\item Mark every vendor claim as vendor-reported. The distinction between
+a claim and a measurement is the whole point of the source ledger.
+\end{keytakeaways}
+
+\newpage

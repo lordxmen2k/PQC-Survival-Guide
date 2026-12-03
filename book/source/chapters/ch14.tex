@@ -1,0 +1,278 @@
+\chapter{The Hardware Tier: HSMs, Secure Elements and Bring Your Own Key}
+\label{ch:hardware}
+
+When the private key cannot leave the box, the migration stops being a
+configuration change and becomes a hardware project, with its own
+vocabulary, its own lead times and its own audit trail. This chapter is
+about the tier that holds keys, and about what changes when you move a key
+into it.
+
+\begin{scopebox}{Scope}
+This chapter covers the hardware security tier: hardware security modules,
+secure elements, trusted platform modules, and the bring-your-own-key
+routes that connect them to a cloud service. It does not cover the cloud
+key management roadmaps in detail, which are Chapters 6 to 9; the
+certificate authority's issuance policy, which is Chapter 13, except where
+it depends on hardware; and embedded device design, which is Chapter 19.
+\end{scopebox}
+
+\section{Three words that carry the whole tier}
+
+A \idx{hardware security module} (HSM) is a tamper-resistant box that holds
+private keys and performs the cryptographic operation inside itself. The
+key never crosses a network in the clear, because it never leaves.
+
+A \idx{key management service} (KMS) is a cloud service that holds keys
+for you. The box is the provider's, the policy is yours, and the
+difference from an HSM is mostly who is responsible for the firmware.
+
+\idx{Bring your own key} (BYOK) means you keep the key and the cloud
+service uses it. The cloud never sees the key material, which is the
+point: the key's custody stays in your building and the cloud becomes a
+consumer of it.
+
+Everything difficult about this tier follows from that third definition.
+Once the key is in a box you control, the box becomes part of your estate,
+its firmware becomes part of your change calendar, and every operation
+that needs the key becomes a network conversation with a device you
+operate.
+
+\section{Who is in the tier}
+
+\begin{table}[htbp]
+\centering
+\caption{The hardware tier, with the region each supplier belongs to. This
+is the index from the vendor list, filed by what the hardware actually
+does.\label{tab:hardware-vendors}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.28\textwidth} L{0.20\textwidth} X}
+\toprule
+Supplier & Region & What it makes \\
+\midrule
+Thales & France & CipherTrust Manager and HSMs. Also the vendor behind
+Oracle's external-vault integration. \\
+Entrust nShield & United States & HSMs \\
+IBM & United States & HSMs \\
+SafeNet and Luna & United States & HSMs \\
+Utimaco & Germany & HSMs \\
+Crypto4A & Ottawa and France & Quantum-safe HSMs, the QxHSM, on a FIPS
+post-quantum path \\
+Crypto AG (Unisec) & Germany & HSMs \\
+HSM.net, Asecur.io, Kloch & Europe & HSMs \\
+Alumo & South Africa & HSMs \\
+SafeLogic & France and Greece & Quantum-safe silicon; secure elements
+placed inside Indian payment and transit architecture, August 2026 \\
+SEALSQ & Switzerland and Spain & Post-quantum secure microcontrollers and
+a root of trust; Quantum Highway Network, 24 November 2026 \\
+NXP & Netherlands & EdgeLock secure elements and post-quantum secure
+elements \\
+Infineon & Germany & Post-quantum enabled TPMs, SLE 97 \\
+STMicroelectronics & France and Italy & Post-quantum secure elements \\
+Renesas & Japan & Secure elements \\
+PQShield & United Kingdom & PQC libraries and silicon, NIST-compliant in
+software and hardware \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{evidencebox}{Evidence note}
+The vendor list and the regional attributions come from the book's vendor
+index, which is compiled from published material rather than from a market
+report, and the product claims in it are vendor-reported. Two of them are
+dated announcements rather than general availability: the SafeLogic
+placement inside Indian payment and transit architecture, announced August
+2026, and the SEALSQ Quantum Highway Network expansion across the United
+States and Europe on 24 November 2026. Nothing in this chapter is an
+analyst forecast, and no figure in it is a market estimate.
+\end{evidencebox}
+
+\section{Four things that change when the key cannot leave the box}
+
+\textbf{One: the algorithm has to exist inside the device.} A key that is
+generated on a server and imported is one thing. A key that is generated
+inside an HSM, and never leaves it, can only be an algorithm the HSM's
+firmware implements. This is not a detail: it is why the certificate
+authority's post-quantum path is documented with hardware requirements in
+the first place. DigiCert's Private CA supports ML-DSA at 44, 65 and 87
+and SLH-DSA, with documented HSM requirements. The requirement is the
+condition of the feature.
+
+\textbf{Two: the custody path becomes the architecture.} The moment a key
+is in a box you control, you have to decide how the rest of the estate
+reaches it, and the cloud services do not all offer the same route.
+
+\begin{table}[htbp]
+\centering
+\caption{The four cloud custody routes and what the record says about
+post-quantum support on each.\label{tab:custody-routes}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.24\textwidth} L{0.20\textwidth} X}
+\toprule
+Route & Post-quantum state & What it means \\
+\midrule
+Cloud KMS (AWS KMS, Azure Key Vault, Google Cloud KMS, OCI KMS) & AWS KMS
+ML-DSA signing keys generally available since June 2025. Google Cloud KMS
+exposes ML-KEM, ML-DSA and SLH-DSA. Azure Key Vault rolling out through
+2026 to 2027 & The default route, where it exists. Key types and regions
+vary, so the check is the type and region of the key, not the service. \\
+Managed HSM & Azure Managed HSM has no native post-quantum key types;
+post-quantum operations need external HSMs through the BYOK path & The one
+route where the native path does not exist. Plan the external device from
+the start. \\
+AWS CloudHSM & ML-DSA operations are in preview & Do not build on it. A
+preview is not a commitment. \\
+External vault and KMIP & OCI KMS can forward operations to Thales
+CipherTrust Manager over a network endpoint, with the enterprise retaining
+control. Oracle Key Vault speaks KMIP and deploys into OCI, Azure, AWS,
+Google Cloud or on-premises & The route for an estate that spans several
+clouds, or when the key must stay in your own building. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Three: the backup path is the key-wrapping path.} If the device is
+the only copy of the key, recovery means a second device, and the way a
+key is copied safely is by wrapping it under another key. That path is
+itself a cryptographic service, and it is where the post-quantum work
+lands. Azure Key Vault's AES-KW post-quantum resistant key wrapping is in
+public preview for the Premium tier. A backup procedure that depends on a
+preview feature is not a backup procedure, so the default is to build the
+second device and the wrapping path together, and to rehearse the restore
+before you need it.
+
+\textbf{Four: the device becomes part of your change calendar.} An HSM's
+firmware does not add an algorithm on request. The record for this book
+does not say which vendors publish a path for adding a post-quantum
+algorithm to an already-validated module, or how long it takes. The
+default is to treat the arrival of post-quantum support as a firmware
+release that carries a change window, an audit event and a re-validation
+and to plan for it as one of those.
+
+\section{A key estate that spans four clouds and a data centre}
+
+\begin{workedbox}{Worked example: where each key lives}
+The starting position: an organisation with keys in four clouds and in its
+own data centre. Signatures are needed in all of them, and the same
+private key has to work in the data centre and in two of the clouds. The
+question is not which algorithm to use. It is which device holds the key,
+and the answer changes the topology.
+
+\textbf{Step 1. Fix the topology before you fix the algorithms.} The
+default topology is: cloud KMS for keys that only ever run inside one
+cloud; a managed vault where the key needs hardware-backed custody; and a
+key vault that speaks KMIP where the estate spans OCI, Azure, AWS, Google
+Cloud and on-premises. Oracle Key Vault is the product in the survey that
+does this, and the OCI KMS external-vault capability covers the case where
+the operations are forwarded to an on-premises key manager while the
+enterprise keeps control of the key.
+
+\textbf{Step 2. Identify the route that does not exist natively.} Azure
+Managed HSM has no native post-quantum key types. Post-quantum operations
+there need an external HSM through the BYOK path, with the key generated
+and held in that device. If your estate is on Managed HSM, the external
+device is not an optimisation, it is the plan.
+
+\textbf{Step 3. Pin the software version you are integrating with.} The
+documented OCI external-vault integration is Thales CipherTrust Manager
+v2.20, last updated 23 November 2026, which exposes a network endpoint
+that OCI KMS forwards to. Record the version in the same place you record
+your appliance firmware, because an integration like this changes with the
+version on either side.
+
+\textbf{Step 4. Do not build on a preview.} AWS CloudHSM's ML-DSA
+operations are in preview. AWS KMS ML-DSA signing keys have been generally
+available since June 2025 and AWS Private CA has issued ML-DSA roots and
+certificates since November 2025, so the cloud route is available without
+the preview. Keep CloudHSM on the list and revisit it when the preview
+becomes a release.
+
+\textbf{Step 5. The check, and it is an inventory check.} For every key
+type you need, confirm three things and write them into the cryptographic
+inventory: the device that holds the key, the firmware version of that
+device, and the algorithm the device implements. The sign operation is
+the proof, not the marketing page: a signature produced by the device, in
+the firmware you have, is the only evidence that the chain works.
+
+\textbf{What success looks like.} One row per key type: ML-DSA-65 held in
+the external HSM at firmware version X, wrapped under the vault key, with
+a restore rehearsed on a second device.
+
+\textbf{What failure looks like.} A key type in the inventory with no
+device against it, or a device whose firmware predates the algorithm,
+or a backup that has never been restored. Each of those is invisible until
+the day a signature is needed and the device cannot produce it.
+\end{workedbox}
+
+\section{The silicon tier, for the things that are not servers}
+
+A \idx{secure element} is a chip that holds a key and performs the
+cryptography itself. It is smaller, cheaper and less capable than an HSM,
+and it is what sits inside a payment card, a transit ticket, a passport,
+a firmware chip and a vehicle.
+
+The constraint here is size, not security. The record for this book does
+not contain a per-device measurement, so the working rule comes from the
+algorithms themselves: where the key has to be tiny, use SLH-DSA, the
+hash-based signature standard FIPS 205, whose signatures are large but
+whose keys are small. Where the key can be bigger, use ML-DSA.
+
+\begin{contextbox}{Context note}
+Two suppliers in the index make the point concretely. SafeLogic has placed
+secure elements inside Indian payment and transit architecture, in a
+Swiss-led deal announced in August 2026. SEALSQ's Quantum Highway Network
+expanded across the United States and Europe on 24 November 2026. Both
+are silicon programmes rather than software ones, and both are funded and
+scheduled on a different clock from an enterprise migration. A device that
+ships with a post-quantum key has to be designed years before it is
+bought, which is why the hardware tier has the longest lead time of any
+layer in this book.
+\end{contextbox}
+
+\section{Where the record is silent, and what to do}
+
+Three questions come up repeatedly in this tier and the public record does
+not answer them.
+
+\textbf{How long does a vendor take to add an algorithm to an already
+validated module?} The record does not say. The default is to treat it as
+a firmware release with a change window and a re-validation, and to plan
+for it in the same way you plan a platform upgrade.
+
+\textbf{What does an HSM refresh cost?} No authoritative per-enterprise
+figure exists, and this book will not quote a market forecast as one. The
+most practically useful cost document in the record is the Canadian CFDIR
+Quantum-Readiness Working Group's \emph{Framework for Estimating the Costs
+of Migrating to PQC}, version 01, dated 29 June 2026. It is a framework
+for building the estimate, which is what you need, because the number
+depends on your device count and your refresh cycle.
+
+\textbf{Does your device implement the algorithm you need?} The check is
+the vendor's published list of supported algorithms for your exact firmware
+version, read against the algorithm in your inventory. Where the list is
+silent for your version, the default is that the algorithm is absent, and
+the sign operation in Step 5 of the worked example is the evidence that
+settles it.
+
+\begin{keytakeaways}
+\item When the key cannot leave the box, the device, not the algorithm, is
+the constraint. The algorithm has to exist in the firmware, and the
+certificate authority's post-quantum path is documented with hardware
+requirements for exactly this reason.
+\item The custody routes differ sharply. Cloud KMS is the default where it
+exists; Azure Managed HSM has no native post-quantum key types and needs
+external HSMs through BYOK; AWS CloudHSM's ML-DSA support is in preview
+and should not be built on.
+\item Backup is the key-wrapping path, and post-quantum resistant key
+wrapping is in public preview at Azure Key Vault for Premium. Build the
+second device and rehearse the restore.
+\item Firmware is a change window, an audit event and a re-validation. The
+record does not say how vendors add an algorithm to an already validated
+module, so plan for it as a release.
+\item In the silicon tier the constraint is size, not security: SLH-DSA
+where the key must be tiny, ML-DSA where it need not be. These programmes
+run on a years-long clock.
+\item No authoritative per-enterprise hardware cost figure exists. Use the
+CFDIR cost framework of 29 June 2026 to build your own.
+\end{keytakeaways}
+
+\newpage

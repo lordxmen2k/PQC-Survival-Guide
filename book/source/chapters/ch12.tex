@@ -1,0 +1,234 @@
+\chapter{The Network Appliance Tier: Fortinet, Palo Alto, Check Point, Cisco}
+\label{ch:appliances}
+
+The box in your rack is the easiest place in the whole migration to add a
+post-quantum key exchange and the hardest place to be sure you did. The
+vendors have shipped. The identifiers they shipped with are not yet
+standards, and that is the whole problem in this chapter.
+
+\begin{scopebox}{Scope}
+This chapter covers the network and security appliances you operate
+yourself: firewalls, VPN concentrators and secure routers, and the IPsec
+key negotiation between them. It does not cover the managed edge, which is
+Chapters 10 and 11; the long tail of protocols such as routing, DNS and
+email, which is Chapter 19; or the certificate layer, which is where the
+signing half of this problem lives.
+\end{scopebox}
+
+\section{Who has shipped}
+
+The network layer shipped first because IPsec was the easiest place to add a
+hybrid key exchange and the least disruptive. A virtual private network
+negotiates a named group when it comes up; adding one more named group
+changes no traffic format and breaks no client.
+
+\begin{table}[htbp]
+\centering
+\caption{The appliance tier as of December 2026. Versions and dates are
+from the vendors' own material, the networking surveys, and the
+third-party scorecards for Q2 and Q3 2026.\label{tab:appliance-ship}}
+\small
+\begin{tabularx}{\textwidth}{L{0.24\textwidth} L{0.30\textwidth} X}
+\toprule
+Vendor & Version and date & Status \\
+\midrule
+Fortinet & FortiOS 7.6 (July 2025), FortiOS 8.0, FortiWeb 8.0.3 &
+Production ML-KEM IKEv2 \\
+Palo Alto Networks & PAN-OS 11.2 and 12.1 Orion (August 2025) & GA, shipping
+all three NIST post-quantum standards \\
+Check Point & Gaia R82 & GA, production ML-KEM IKEv2 \\
+Cisco & ASA 9.19 & Transitional GA \\
+Cisco & Secure Firewall FTD 10.5, ASA 9.25 & GA targeted late 2026; ML-DSA
+following in 2027 \\
+Cisco & 8000 Series secure routers & 2026 \\
+The longer tail & NetApp, Ciena, Juniper, IBM NIM, Citrix NetScaler,
+Zscaler, A10, Progress, Kemp, Tufin, Venafi, F5, NetBrain, Nokia, Ericsson
+& Also shipping. For most of them the record carries no version and no
+date, so treat the claim as a claim. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{evidencebox}{Evidence note}
+Every row in the table above is a vendor claim about a product release. The
+dates come from the vendors' own material, from networking surveys published
+in 2026, and from third-party scorecards for Q2 and Q3 2026. A release date
+is not a deployment fact. What is measured is whether a given host
+negotiates the hybrid group, and that is what the capture in the worked
+example below establishes.
+\end{evidencebox}
+
+\section{Why this layer went first}
+
+The MITRE capability assessment found post-quantum key establishment in
+general release in five of the six categories where it applies: web
+browsers, web servers, VPN and network encryption, public key
+infrastructure and certificate authority management, and cloud service
+connectivity. Signatures were in general release in two.
+
+Read that again and you have the shape of the entire migration. Key
+establishment is a network-layer problem and it is largely solved.
+Signatures are a public key infrastructure problem and they are not.
+Chapter 13 is about the signatures.
+
+\begin{contextbox}{Context note}
+A hybrid key exchange in a VPN protects the secret that the tunnel uses.
+It does not change the certificate that proves who is at the other end of
+the tunnel. That certificate is still signed with a classical algorithm,
+and it will stay that way until a certificate authority issues
+post-quantum certificates, which no public authority is yet doing for the
+open web. So a post-quantum tunnel today is a tunnel whose key is safe
+against a future quantum computer and whose identity is not. Both halves
+are needed, and they are not finished at the same time.
+\end{contextbox}
+
+\section{The one interoperability hazard}
+
+Here is the finding that should change how you plan this layer.
+
+The algorithm-specific draft for ML-KEM in IKEv2,
+\fld{draft-ietf-ipsecme-ikev2-mlkem}, has not been published as an RFC.
+The underlying mechanism, multiple key exchanges in IKEv2, is published: it
+is RFC 9370. What is missing is the assigned identifier for the hybrid
+group itself.
+
+Because the identifier is missing, current vendor implementations use
+pre-RFC algorithm identifiers. They are vendor-specific numbers or names
+that mean roughly the same thing and are not the same thing.
+
+The consequence follows directly, and it is the single most important open
+item in the network layer: two vendors can both claim production ML-KEM
+IKEv2 support and still fail to negotiate with each other. Not because
+either is broken. Because they are using different numbers for the same
+algorithm.
+
+\begin{trapbox}{The trap: a tunnel that is up and is not post-quantum}
+There is no configuration that fixes this. A tunnel will come up, both ends
+will report the tunnel as up, and the status pages will look healthy. If
+the peer cannot offer the hybrid identifier your box expects, the
+negotiation falls back to a classical group and the tunnel carries a
+classical key exchange. Nothing on the ordinary status page says so.
+
+The only evidence that settles it is a capture of the negotiation itself,
+between the two ends you actually have, on the wire you actually use. A
+feature matrix is a claim about a product. The capture is a fact about your
+network.
+\end{trapbox}
+
+The working group that will settle it is the IETF IPsec Working Group,
+which owns the draft. The identifier will be assigned when the draft
+becomes an RFC, and the date for that is not published.
+
+The default, while you wait, is this: insist on the group
+\fld{X25519MLKEM768} wherever a peer offers it, because every post-quantum
+negotiation measured in the Q3 2026 scorecard cohort was X25519MLKEM768,
+and it is the group that will be in the RFC. Then verify the agreement by
+capture, and record the exact identifier string your peer offered and
+agreed. Re-test after every firmware upgrade, because a firmware release is
+free to change an identifier and your capture is the only thing that will
+tell you.
+
+\section{Measure the tunnel, do not read the matrix}
+
+\begin{workedbox}{Worked example: does your site-to-site tunnel negotiate post-quantum?}
+
+\textbf{Step 1. List the tunnels.} Write down every IPsec tunnel that
+carries traffic you care about, with the model and software version at each
+end. The list is short: site-to-site links, branch links and data-centre
+interconnects. For each one, write down the version and whether it is
+earlier than the vendor's first post-quantum release in Table
+\ref{tab:appliance-ship}. An end below that release cannot negotiate the
+hybrid group at all, and no amount of configuration will change that.
+
+\textbf{Step 2. Switch on IKE debugging on both ends.} The documented
+command form is
+\fld{debug ike packet}; each platform names the same thing differently,
+and the two facts you need are the same on every platform. Blast radius: log
+volume only. Nothing is renegotiated and no traffic is affected. Reversal:
+turn the debug off.
+
+\textbf{Step 3. Capture the negotiation.} On most platforms, enabling
+IKEv2 debug shows the key exchange payload listing the groups offered and
+the group agreed. The wording differs by vendor; the two things you are
+looking for do not. The shape of the output is:
+
+\begin{Verbatim}
+    IKE SA, key exchange payload
+      offered groups: X25519MLKEM768, X25519
+      agreed group:   X25519MLKEM768
+\end{Verbatim}
+
+\textbf{What success looks like.} The agreed group is the hybrid
+identifier. In the Q3 2026 scorecard cohort of eleven products whose
+vendor material claimed deployed post-quantum key exchange, every
+post-quantum negotiation observed was X25519MLKEM768, and nine of the
+eleven negotiated ML-KEM by default on every host scanned.
+
+\textbf{What failure looks like.} The tunnel comes up and the agreed group
+is X25519, or another classical group. The agreed group is simply not
+listed as hybrid and the tunnel status is green. That is the failure that
+the trap above describes, and the capture is the only place it is visible.
+
+\textbf{Step 4. Read the offered list, not only the agreed group.} The
+offered list is where the interoperability problem shows up. If one end
+offers X25519MLKEM768 and the other end's offered list contains no
+post-quantum identifier at all, the two implementations are using
+different names for the same algorithm, and no configuration on either side
+will reconcile them. The fix is on one of two sides: upgrade the end that
+is behind the vendor's first post-quantum release, or record the exact
+identifier strings both sides use and open an interoperability ticket with
+both vendors, naming both strings.
+
+\textbf{Step 5. Keep the capture.} Store it next to the tunnel record.
+Re-run it after each firmware upgrade on either end. A firmware release
+is free to change a pre-RFC identifier, and that change is invisible until
+a tunnel negotiates the wrong thing.
+\end{workedbox}
+
+\section{The order of work}
+
+This layer is not as hard as it looks, and it is not as finished as the
+vendors' release notes suggest. The sequence is fixed by the dates.
+
+\begin{enumerate}
+\item Upgrade the ends that cannot negotiate the hybrid group at all.
+These are the ends behind the vendor's first post-quantum release, and
+until they move they are excluded from the problem rather than part of it.
+
+\item Capture every tunnel you have not captured. You will find a small
+number of classical negotiations and a smaller number of identifier
+mismatches. The mismatches are the interesting ones, and they are a
+supplier conversation with a specific artefact attached.
+
+\item Record the identifier strings, per peer, in your cryptographic
+inventory. When the draft becomes an RFC, the strings will change and you
+will want to know which of your tunnels were affected and which were not.
+
+\item Do not wait for the RFC before you capture. The capture is worth
+having in its own right: it is the first real measurement of your own
+network's post-quantum state, and nothing else in this book gives you
+that.
+\end{enumerate}
+
+\begin{keytakeaways}
+\item The appliance tier shipped first. Fortinet FortiOS 7.6, Palo Alto
+PAN-OS 11.2 and 12.1 Orion, Check Point Gaia R82 and Cisco ASA 9.19 all
+support post-quantum IKEv2, and Cisco's FTD 10.5 and ASA 9.25 are targeted
+for late 2026 with ML-DSA in 2027.
+\item The open item is not the cryptography. The identifier for the hybrid
+group in IKEv2 is still an Internet-Draft, so vendors use provisional
+identifiers and two vendors can both be right and still fail to
+negotiate.
+\item No configuration fixes that. A capture of the negotiation, between
+your two actual ends, is the only evidence that settles it.
+\item Capture the offered group list as well as the agreed group. The
+mismatch between two pre-RFC identifiers shows up there and nowhere else.
+\item A post-quantum tunnel protects the tunnel key. It does not change the
+certificate that identifies the peer, which is still classical and stays
+classical until the certificate layer moves.
+\item Insist on X25519MLKEM768, because that is what every measured
+post-quantum negotiation used, and re-capture after every firmware
+upgrade.
+\end{keytakeaways}
+
+\newpage

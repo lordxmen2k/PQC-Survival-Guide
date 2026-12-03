@@ -1,0 +1,12 @@
+{
+  "requests": [
+    {
+      "aspect_ratio": "2:3",
+      "area": "4K",
+      "n": 1,
+      "output_format": "jpeg",
+      "output_file": "cover_art",
+      "prompt": "Watercolour painting on cold-press paper. Deep indigo and slate-blue washes bleeding into one another, with visible paper tooth, soft granulation and pooled edges, one teal-cyan accent and one small warm amber glow. Subject: an enterprise computing estate at night, painted as a loose ink-and-wash illustration. In the lower third, a row of tall server cabinets rendered as simple vertical washes with a few fine ink lines for vents. Above and behind them, a lattice of faint geometric arcs and dotted lines rising like interference fringes, suggesting a network and the mathematics inside it. The upper two thirds is a wide, empty, dark wash of night sky with nothing in it, so that typography can sit there. Deliberate white paper showing through the highlights. Soft edges, atmospheric, restrained, hand-made. Rendered as a full-bleed vertical book cover plate. No lettering, no numerals, no logos, no badges, no signature, no border, no frame, no people."
+    }
+  ]
+}

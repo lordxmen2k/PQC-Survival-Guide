@@ -4,6 +4,7 @@
 
 Gerald Enrique Nelson Mc Kenzie — Tico Internet LLC
 Apache License 2.0
+DOI 10.5281/zenodo.24787405
 
 ---
 
@@ -23,7 +24,7 @@ Three facts drive everything:
 
 1. **The deadline comes from data lifetime, not from a quantum computer.** If your data must stay secret for ten years, you have a ten-year problem regardless of when a quantum computer arrives.
 2. **The edge is already done; the origin is not.** Browsers negotiate hybrid post-quantum TLS by default, and every major CDN does too. Only about 13% of origin servers support it. That gap is the whole remaining workload.
-3. **The certificates are the wall, not the algorithms.** An ML-DSA signature is up to 34 times larger than an ECDSA one, and a typical web handshake carries five of them.
+3. **The certificates are the wall, not the algorithms.** The largest standard ML-DSA signature is 4,627 bytes, 72 times a 64-byte ECDSA P-256 signature, and a typical web handshake carries five of them.
 
 ## How to use this repository
 

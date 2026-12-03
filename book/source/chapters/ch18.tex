@@ -1,0 +1,377 @@
+\chapter{The Regulated Multi-Cloud Estate}
+\label{ch:regulated-multicloud}
+
+This chapter is the migration procedure for a bank or insurer: several
+cloud accounts, private networks between them, an internal certificate
+authority, a supervisor, and data that has to stay confidential for
+decades.
+
+\begin{scopebox}{Scope}
+This chapter is an analytical construction, not a report of a completed
+migration. No public case study of a completed bank post-quantum
+migration exists. Every provider-specific step below is sourced from the
+providers' own documentation; the sequencing, the phasing and the
+allocation of effort are the author's judgement, and they are labelled as
+such throughout.
+
+It does not cover quantum-safe hardware procurement in detail, the
+specific cryptographic operations you perform on long-lived data, or the
+partner integrations you do not control. It does not tell you what your
+supervisor will accept. It tells you what is published, what is already
+binding, and what to produce.
+\end{scopebox}
+
+\begin{evidencebox}{Evidence note: what this chapter is built on}
+The provider facts are from the AWS post-quantum cryptography readiness
+pages, the Microsoft post-quantum cryptography blog and learn portal, the
+Google Cloud post-quantum roadmap of 11 August 2026 and its load
+balancing documentation, and Oracle's certification guidance of 18 June
+2026. The obligations are from PCI DSS v4.0.1, DORA and the EU roadmap.
+The ordering of the phases is the author's judgement.
+
+Nothing here is a forecast of a quantum computer date, because no
+authority has published one.
+\end{evidencebox}
+
+\section{Three obligations that are already live}
+
+A regulated estate does not start from zero, and it does not start from
+scratch either. Three instruments already apply, and two of them already
+have dates attached.
+
+\textbf{\idx{PCI DSS} v4.0.1, requirements 12.3.3 and 4.2.1.1.} Since
+31 March 2025 these have required a cipher suite and protocol inventory,
+viability monitoring and a response plan reviewed at least every twelve
+months, and a trusted key and certificate inventory. That is a binding
+contractual obligation on anyone in the payments chain, and it is the
+single most useful instrument in this chapter, because three of its four
+artefacts are the inventory you need anyway.
+
+\textbf{\idx{DORA}.} In force since 5 January 2025, on financial entities and
+their critical ICT third parties. It does not mention post-quantum
+cryptography by name and does not have to. What it does is make your
+cloud provider and your largest outsourcer responsible for their own
+migration, which reaches you as contractual change.
+
+\textbf{The EU post-quantum cryptography roadmap.} The NIS Cooperation
+Group roadmap of 11 June 2025 names finance explicitly among high-risk
+use cases, with 21 December 2030 as the date after which quantum-vulnerable
+public-key cryptography shall not be used on its own.
+
+\begin{contextbox}{Context note: the regulator will ask for the inventory first}
+Your supervisor will ask for the inventory before it asks for the
+migration. Produce the evidence and the conversation becomes easy. Arrive
+without it and it does not. The inventory is also the cheapest useful
+thing you will do this quarter, and the four PCI DSS artefacts are most
+of it.
+\end{contextbox}
+
+\section{What each cloud gives you, and what you must turn on}
+
+The four clouds are compared here on one question: how much of the
+post-quantum work is a configuration change and how much is a project.
+
+\begin{table}[htbp]
+\centering
+\caption{Where the post-quantum work sits in each cloud, as published by
+the providers. The middle column is the free part. The third column is
+the part you own.\label{tab:ch18-clouds}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.17\textwidth} L{0.36\textwidth} X}
+\toprule
+Provider & On by default & Opt-in, and yours to do \\
+\midrule
+AWS & CloudFront negotiates hybrid ML-KEM on viewer connections across
+all existing security policies, live since September 2025 & ALB and NLB
+need a post-quantum TLS listener policy applied to the listener.
+CloudFront to origin has no ML-KEM listed \\
+Azure & ML-KEM and ML-DSA in the Windows cryptography APIs since
+November 2025; OpenShift 4.22 ships ML-KEM & Application Gateway needs
+\texttt{TlsPolicy-PQC-Preview}; Schannel hybrid groups are disabled by
+default \\
+Google Cloud & \texttt{google.com} and \texttt{*.googleapis.com} use
+hybrid ML-KEM; Cloud KMS (\idx{KMS}) offers ML-KEM, ML-DSA and SLH-DSA & Load
+balancers need the SSL policy to name the group. Post-quantum key
+exchange is supported for frontend connections only \\
+Oracle Cloud & OCI Vault holds keys in a FIPS 140-2 Level 3 \idx{HSM} & Load
+balancers need a TLS policy naming the hybrid group; Oracle Key Vault
+gives one key control plane across clouds \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{trapbox}{Trap: the edge is not the migration}
+The edge is already done. CloudFront, Front Door, the Google front end and
+Cloudflare all terminate TLS with a hybrid group without any configuration
+by you. Reporting that as your progress inflates the number and hides the
+work that remains, which is at the origin, in the private chain, and in
+your own code.
+
+Two vendor-specific traps sit inside the same trap. On Azure, the
+Schannel hybrid groups ship disabled: you will install the July 2026
+update, enable TLS 1.3, and still negotiate classical, because the groups
+need Group Policy, MDM or the TLS PowerShell cmdlets to turn on, and
+unlike nginx with an old OpenSSL, this fails silently. On Google Cloud,
+post-quantum key exchange is supported for frontend connections only, so a
+team that enables it at the load balancer, measures the client-side
+percentage and reports it can report a hundred per cent while every
+backend connection remains classical.
+\end{trapbox}
+
+\section{Phase zero: the month that decides the programme}
+
+Four artefacts, and the first one is a name.
+
+\textbf{The accountable owner.} One person, accountable for the
+programme, reporting to the CIO or equivalent, with a named deputy.
+Executive Order 14412 requires exactly this of US federal agencies, and
+the mechanism transfers directly to a private enterprise.
+
+\textbf{The data lifetime register.} For each category of data, how long
+must it stay secret? Get the answer from the business, not from security.
+Customer identity and payment records: ten to thirty years. Regulatory
+and capital reporting: seven to ten, sometimes longer because of
+restatement windows. Internal communications: two to five. This number is
+the deadline.
+
+\textbf{The high impact system list.} A system where at least one
+security objective, confidentiality or integrity or availability, carries
+a FIPS 199 potential impact value of high. If nobody has assigned impact
+values, that is the first week's work.
+
+\textbf{The cryptographic inventory.} A cryptographic bill of materials
+(\idx{CBOM}), machine-readable, built to the shape
+CISA is due to publish around 19 March 2027 under EO 14412 Sec. 5(b)(3),
+so that you are conformant on the day the specification appears rather
+than two years later.
+
+\begin{evidencebox}{Evidence note}
+The Entrust and Ponemon Institute study of 27 January 2026, with 4,149
+respondents, found only 38 per cent of organisations preparing for the
+post-quantum threat, down from 41 per cent the year before. 43 per cent
+report full visibility into their cryptographic estate, and 41 per cent
+name the inability to improve that visibility as their single greatest
+concern. Visibility is not a soft measure. It decides whether every other
+step is aimed at the right system.
+\end{evidencebox}
+
+\section{Phase one: the edge, and the evidence}
+
+Enumerate every place where an inbound TLS connection ends: CDN, web
+application firewall, edge load balancer, API gateway, application load
+balancer, mesh ingress. Write each one down with its owner. The list is
+short, usually tens rather than thousands, and it is where the free win
+is.
+
+Then turn on the hybrid group at each one, using the policy for your
+provider: the post-quantum TLS listener policy on AWS load balancers,
+\texttt{TlsPolicy-PQC-Preview} on Azure Application Gateway, the SSL
+policy naming the group on Google Cloud and Oracle load balancers, and
+nothing at all on Cloudflare, which is already on for every proxied
+domain.
+
+Then measure it immediately, because an applied configuration is not a
+used configuration. Each platform records the negotiated group in its own
+telemetry, and the field differs in every one.
+
+\begin{workedbox}{Worked example: the evidence packet for the supervisor}
+Four artefacts, taken from a single AWS estate. They are the four things
+PCI DSS v4.0.1 requirements 12.3.3 and 4.2.1.1 already demand, and they
+are also the evidence a supervisor will ask for.
+
+\textbf{Artefact one: the cipher suite and protocol inventory.} One
+query over the CloudTrail record of the negotiated key exchange, for a
+week, for every property:
+
+\begin{Verbatim}
+aws cloudtrail lookup-events \
+  --lookup-attributes \
+    AttributeKey=EventName,AttributeValue=ApiCall \
+  --start-time 2026-12-01T00:00:00Z \
+  --end-time 2026-12-08T00:00:00Z \
+  --query 'Events[].tlsDetails.keyExchange' \
+  | sort | uniq -c
+\end{Verbatim}
+
+What success looks like:
+
+\begin{Verbatim}
+   1841 X25519MLKEM768
+    203 X25519
+\end{Verbatim}
+
+What failure looks like: a dominant \texttt{X25519} line, which means the
+policy was applied to the listener but the traffic is not arriving
+through it, or the clients are not offering the hybrid group.
+
+\textbf{Artefact two: the same number for the other three clouds.} The
+field differs in every cloud, and the shape of the answer differs with
+it. Table~\ref{tab:ch18-fields} gives the field and the log it lives
+in.
+
+
+\textbf{Artefact three: the viability monitoring and the response
+plan.} This is the document that says what you will do when an algorithm
+is deprecated. Three lines make it defensible: the field you watch, the
+threshold that triggers action, and the date of review. The review cycle
+is at least every twelve months.
+
+\textbf{Artefact four: the trusted key and certificate inventory.} Which
+keys, which algorithm, which key store, which owner, which expiry. On
+Oracle Cloud the inventory itself is the measurement, because Oracle Key
+Vault gives one key control plane across OCI, Azure, AWS,
+Google Cloud or on-premises hardware, speaking OASIS KMIP.
+
+\textbf{What this packet does not contain.} It contains no certificate
+signature coverage, because for public web properties it is zero and will
+stay zero. No public authority issued browser-trusted post-quantum
+certificates as of 30 September 2026.
+\end{workedbox}
+
+\begin{table}[htbp]
+\centering
+\caption{Where each cloud records the negotiated key exchange group. Count
+these fields, do not count configuration.\label{tab:ch18-fields}}
+\scriptsize
+\begin{tabularx}{\textwidth}{L{0.15\textwidth} L{0.36\textwidth} X}
+\toprule
+Provider & Field & Where it lives \\
+\midrule
+AWS & \texttt{tlsDetails.keyExchange} & CloudTrail event detail \\
+Google Cloud & Negotiated key exchange group & Load balancer logs; the
+frontend default is on and the backend is not, so the two sides of one
+load balancer report very different numbers \\
+Azure & Negotiated key exchange group & Application Gateway and Front
+Door access logs; enable the field in the access log schema first \\
+Cloudflare & \texttt{ClientTLSKeyExchangeGroup} & The
+\texttt{http\_requests} Logpush dataset \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Phase two: the chain, root-first}
+
+Every certificate in a chain carries a signature, and the root cannot be
+rotated without touching everything beneath it. Migrating the leaves while
+the root stays classical gives you no post-quantum authentication at all.
+This is why the order is root-first (\idx{root-first migration}). Plan
+the order now, even if you execute it later.
+
+\textbf{Choose one private certificate authority path.} Three are
+documented and available, and running two across the estate during a
+migration is a mistake you will not be able to undo in the data.
+
+\begin{itemize}
+\item \textbf{AD CS on Windows Server 2025}, which gained ML-DSA
+certificate issuance in May 2026. The default if your issuing
+infrastructure already runs Windows.
+\item \textbf{AWS Private CA}, which supports ML-DSA roots and issuance,
+generally available since November 2025. The default if you are
+AWS-native.
+\item \textbf{DigiCert Private CA and Trust Lifecycle Manager}, which
+supports ML-DSA at sizes 44, 65 and 87 and SLH-DSA, with documented HSM
+requirements. The default if your PKI is already outsourced to DigiCert.
+\end{itemize}
+
+\textbf{Issue public certificates the way you can today, and do not
+wait.} For public web properties, keep the certificates classical and
+rely on hybrid key agreement to protect the channel. The signature problem
+is solved when the authority can solve it, not before.
+
+\textbf{Use the certificate lifetime squeeze.} Publicly trusted
+certificates are already being reissued on a schedule you did not choose:
+200 days from 15 March 2026, 100 days from 15 March 2027, 47 days from
+15 March 2029. You are about to reissue every certificate five times a
+year. Make the reissue pipeline the thing that also issues post-quantum
+certificates when the authority supports it.
+
+\begin{contextbox}{Context note: check the sizes before you commit}
+An ML-DSA certificate chain will exceed the 14.5 KB TCP initial
+congestion window, and peer-reviewed work on post-quantum certificate
+chain sizes reports a fivefold to twentyfold increase in handshake size,
+with discrete increases in time to first byte once the chain crosses
+transport-layer flight limits. Test it on your real path, with your real
+intermediate devices, before you roll it out.
+\end{contextbox}
+
+\section{Phase three: the application layer}
+
+This is the work no provider can do for you, and it is bounded by your own
+release cycle rather than by a vendor roadmap.
+
+Work backwards from the data lifetimes. Join the inventory to the
+lifetime register and sort by the product of the two. The systems
+protecting the longest-lived data come first, however old they are.
+
+Then find the places where the algorithm is decided at compile time. A
+source-code scan for the algorithm names and key-size literals,
+\texttt{RSA}, \texttt{ECDSA}, \texttt{ECDH},
+\texttt{sha1WithRSAEncryption}, \texttt{1024}, \texttt{2048},
+\texttt{P-256}, finds them in your repositories and in the libraries you
+build against.
+
+Then separate the key agreement from the signature. Most applications
+use one library call for both. Splitting them means the key agreement can
+be migrated on a Tuesday and the signature can wait.
+
+Then design the agility in rather than retrofitting it: make the
+algorithm a configuration value at every layer you touch, with at least
+two implementations available and a way to switch without a deployment.
+This is the single change that determines whether your second migration is
+a quarter or a year.
+
+\section{Phase four: the gates}
+
+Name every system you will not migrate: embedded devices, third-party
+appliances whose vendor has not shipped post-quantum cryptography,
+long-lived protocols you do not own, archival data you cannot re-encrypt.
+
+\begin{table}[htbp]
+\centering
+\caption{The four gates, in order of preference. Each one needs a named
+owner and a review date.\label{tab:ch18-gates}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.24\textwidth} L{0.30\textwidth} X}
+\toprule
+Gate & What it is & When it is the right one \\
+\midrule
+Post-quantum gateway (\idx{PQ gateway}) & A box that adds the new
+cryptography in front of a legacy system & The device talks to a network you control \\
+Re-encryption & Re-encrypting the data at rest under a post-quantum key
+& You hold the data and it has a long lifetime \\
+Data-access governance & A compensating control
+(\idx{compensating control}) while the cryptographic gap is open & The data moves and you cannot re-encrypt it
+\\
+Signed risk acceptance & A named owner, a written justification and a
+review date & Last resort, done properly \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+A gate without a review date is a gate without an end.
+
+\begin{keytakeaways}
+\item This chapter is an analytical construction. No published completed
+bank post-quantum migration case study exists, and the sequencing is the
+author's judgement.
+\item Two obligations are already live and dated: PCI DSS v4.0.1
+requirements 12.3.3 and 4.2.1.1 since 31 March 2025, and DORA since
+5 January 2025. The EU roadmap names finance among high-risk use cases
+with 21 December 2030.
+\item The edge is already done. Reporting it as the migration is the
+single most common way to overstate progress, and it is worst on Azure,
+where the Schannel groups ship disabled, and on Google Cloud, where the
+key exchange is frontend only.
+\item Measure, do not assume. CloudTrail's
+\texttt{tlsDetails.keyExchange}, the Google Cloud load balancer logs, the
+Azure access logs and Cloudflare's \texttt{ClientTLSKeyExchangeGroup}
+each hold the number, and the number is what the evidence packet
+contains.
+\item Migrate the chain root-first, and choose exactly one private
+certificate authority path: AD CS on Windows Server 2025, AWS Private CA,
+or DigiCert Private CA. Public certificates stay classical.
+\item Every system you will not migrate needs a gate, an owner and a
+review date.
+\end{keytakeaways}
+
+\newpage

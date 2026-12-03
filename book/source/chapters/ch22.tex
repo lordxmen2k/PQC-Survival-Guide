@@ -1,0 +1,257 @@
+\chapter{The Cryptographic Bill of Materials}
+\label{ch:cbom}
+
+A \idx{cryptographic bill of materials} is the list of what cryptography
+is inside your systems, written down so a machine can read it. It is the
+same idea as the software bill of materials, which lists the software
+inside a product, except that the unit is not a package but a piece of
+cryptography: an algorithm, a key, a certificate, a library.
+
+\begin{scopebox}{Scope}
+This chapter is about the artefact and how to build one. It does not
+describe how to prioritise the assets once you have one, which is Chapter
+23, and it does not cover the vendor tooling, which is Chapter 25.
+\end{scopebox}
+
+\section{Why the format question comes last}
+
+Three formats are in practical use, and they are not interchangeable.
+
+\begin{table}[htbp]
+\centering
+\caption{The three practical formats.\label{tab:cbom-formats}}
+\small
+\begin{tabularx}{\textwidth}{L{0.22\textwidth} L{0.26\textwidth} X}
+\toprule
+Format & What it describes & Shape \\ \midrule
+CycloneDX CBOM & Cryptographic components within a software product & A
+component list with cryptographic properties attached \\
+SPDX 3.0 & A bill of materials with cryptographic assets as first-class
+entities & A broader supply-chain format extended for cryptography \\
+A flat inventory table & What you own, where, and who owns it & A
+spreadsheet, and the right answer for a first pass \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{trapbox}{Trap: adopting a schema before you know what is in it}
+The most common way a CBOM programme fails is that somebody selects a
+schema, a tool is bought to populate it, and the tool finds what it can
+find. The result is a well-formed document that is mostly empty, and a
+programme that has to start again because the schema does not have a
+column for the thing that matters.
+
+\textbf{Start with the flat table.} A spreadsheet with a fixed column set
+is enough for a first pass, and it can be generated into CycloneDX or SPDX
+later. A hand-maintained document in a word processor cannot, and will
+not survive contact with an auditor.
+\end{trapbox}
+
+\section{The date that makes this urgent}
+
+Executive Order 14412 Section 5 requires the Department of Homeland
+Security, through CISA and with NIST, to publish \emph{``public guidance
+describing the agencies' considered view as to the minimum elements for a
+cryptographic bill of materials''}, enabling automated assessment of
+cryptographic assets in hardware and software.
+
+The order was signed on 22 June 2026 and the deadline is 270 days from
+then, which is approximately \textbf{19 March 2027}. The guidance is a
+specification of what a CBOM must contain.
+
+\textbf{Build to that shape now.} If your inventory has the fields that
+guidance will name, you are conformant on the day it is published. If you
+build it after, you are two years late for a document you could have had
+ready in a quarter.
+
+\begin{contextbox}{Context note}
+Two things are worth doing now regardless of what the guidance says
+exactly, because they are right in either case. First, \textbf{record the
+asset state, not just the algorithm}. An algorithm with a key size and an
+owner is a record. An algorithm with its state, its location and its data
+lifetime is a risk assessment, and the first is nearly free while the
+second is the whole point. Second, \textbf{make it machine-readable from
+the start}. A CSV with a fixed column set can be converted into any
+schema later; a document cannot.
+\end{contextbox}
+
+\section{Worked example: building one from nothing}
+
+\begin{workedbox}{Worked example: an inventory, from zero to a table}
+\textbf{The starting position.} An organisation with around two hundred
+systems across three clouds and one datacentre, no inventory of any kind,
+and a requirement to produce one. The target is a machine-readable
+cryptographic bill of materials that CISA's minimum elements can be
+mapped onto.
+
+\textbf{Step one: write down the data lifetime first.} Before any
+scanning. Without this the inventory is a list of algorithms with no
+priority attached, and a list of algorithms with no priority attached does
+not get acted on.
+
+\begin{tabularx}{\textwidth}{L{0.32\textwidth} L{0.30\textwidth} L{0.16\textwidth} X}
+\toprule
+System & Data class & Secret until & Owner \\ \midrule
+Customer identity store & Personal data, credentials & 2036 & Identity lead \\
+Payment authorisation service & Card data & 2036 & Payments lead \\
+Analytics warehouse & Aggregated telemetry & 2032 & Data lead \\
+Internal wiki & Internal documents & 2030 & Comms lead \\
+\bottomrule
+\end{tabularx}
+
+\textbf{Step two: find the certificates you already know about.} From the
+public certificate transparency logs, or from your registrar, or from the
+certificate management platform:
+
+\begin{Verbatim}
+certctl list --all --format json > certificates.json
+\end{Verbatim}
+
+Count them. Most organisations are surprised by this number, and it is the
+cheapest part of the inventory to build because the data already exists.
+
+\textbf{Step three: find the TLS endpoints you already know about.} From
+outside your network:
+
+\begin{Verbatim}
+for host in $(cat hosts.txt); do
+  echo "=== $host"
+  openssl s_client -connect $host:443 -servername $host </dev/null 2>/dev/null \
+    | openssl x509 -noout -text | grep -E 'Signature Algorithm|Public Key Algorithm'
+  openssl s_client -connect $host:443 -servername $host </dev/null 2>/dev/null \
+    | grep 'Negotiated TLS1.3 group'
+done
+\end{Verbatim}
+
+Three facts about each of your public endpoints, in one pass: the signature
+algorithm, the public key algorithm and the negotiated group.
+
+\begin{evidencebox}{Evidence note}
+A scan is not an inventory. This step sees only what is reachable from
+where you are standing. It misses cryptography inside application code,
+inside databases, inside cloud key management services, inside third-party
+libraries, and inside operational technology firmware. A scan is one input
+to the inventory. A programme that stops here will produce a document that
+looks complete and is not.
+\end{evidencebox}
+
+\textbf{Step four: find the cryptography in the code.} Algorithm names and
+key sizes, in your own repositories:
+
+\begin{Verbatim}
+grep -rniE 'rsa|ecdsa|ecdh|diffie|pkcs1|oaep|x509|pem_|2048|4096|p-256|p-384' src/ \
+  | grep -v '_test.go' | head -100
+\end{Verbatim}
+
+Each hit is a place where the algorithm is fixed at build time. You are not
+migrating these now. You are counting them, because the count is the
+argument for agility in Chapter 24.
+
+\textbf{Step five: find the cryptography in the cloud and the datacentre.}
+
+\begin{Verbatim}
+aws kms list-keys --region eu-west-1 --output json
+az keyvault key list --vault-name example-prod --output json
+gcloud kms keys list --location=global
+\end{Verbatim}
+
+And then the hardware: the security modules and the appliances, which are
+the assets you will be asked about because they are the ones you cannot
+rotate quickly.
+
+\textbf{Step six: find the cryptography in the dependencies.} The library
+manifests:
+
+\begin{Verbatim}
+grep -E 'x/crypto|tls|crypto' go.mod
+grep -oE '"[a-z@/-]*(tls|crypto|jose)[a-z@/-]*": *"[^"]*"' package-lock.json | head -40
+\end{Verbatim}
+
+Libraries are where the least visible cryptography lives, and it is often
+the oldest. A library pinned to a version that hardcodes RSA-2048 is a
+migration item you will not find by scanning the network.
+
+\textbf{Step seven: find the cryptography in the operational estate.} Every
+device whose firmware you cannot rebuild. Ask each supplier in writing and
+require a date in the answer: does this device support post-quantum key
+agreement, and if not, when and for how long is the current configuration
+supported? The answer goes in the inventory with a date, because a supplier
+answer without a date is not an answer.
+
+\textbf{Step eight: assemble the table.} Eleven fields, in six columns:
+
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.08\textwidth} L{0.15\textwidth} L{0.10\textwidth} L{0.13\textwidth} L{0.15\textwidth} X}
+\toprule
+ID & System & Layer & Where & Algorithm & The rest \\ \midrule
+C-001 & Public web, example.com & Network & CloudFront & RSA-2048 /
+X25519 & key size 2048; secret until 2032; quantum-vulnerable: yes; owner
+web lead; confidence High \\
+C-002 & Service mesh, namespace payments & Application & Istio &
+ECDSA-P-256 & key size 256; secret until 2036; quantum-vulnerable: yes;
+owner platform; confidence High \\
+C-003 & Identity store, at rest & Systems & KMS & AES-256-GCM & key size
+256; secret until 2036; quantum-vulnerable: no; owner identity lead;
+confidence High \\
+C-004 & Payment gateway, legacy appliance & Network & Datacentre &
+RSA-2048 & key size 2048; secret until 2036; quantum-vulnerable: yes;
+owner payments lead; confidence Medium \\
+\bottomrule
+\end{tabularx}
+
+The last column is the one people leave out and the one that makes the
+document useful: \textbf{confidence}. Where you are guessing, say so, and
+the guessing becomes a work item.
+
+\textbf{Step nine: add the fields CISA will require.} Two things, as
+above: record the asset state rather than the algorithm alone, and keep
+the table machine-readable.
+\end{workedbox}
+
+\section{The verification}
+
+Three numbers, and these are the three you will report to the board.
+
+\begin{itemize}
+\item \textbf{Coverage.} The percentage of inventoried systems with a named
+owner. Target 100 per cent of high impact systems. State the denominator.
+
+\item \textbf{Quantum-vulnerable exposure.} The percentage of systems
+whose protection outlives the algorithm. The target is not zero; it is that
+every one of them has a date and a plan.
+
+\item \textbf{Confidence.} The percentage of entries marked High. The gap
+between High and Medium is your next work queue.
+\end{itemize}
+
+\begin{Verbatim}
+awk -F',' 'NR>1 {print $8, $11}' cbom.csv | sort | uniq -c | sort -rn
+\end{Verbatim}
+
+\begin{scopebox}{Scope}
+What this does not prove, stated plainly because it is the failure mode
+that survives into the audit. It does not prove that you have found
+everything: coverage is measured against what you know about, not against
+what exists, and a high coverage number over an incomplete list is the most
+dangerous artefact in this exercise. And it does not prove that the
+algorithm list is the risk: the risk is the combination of algorithm, data
+lifetime and key state, which is why the data lifetime is step one and not
+step nine.
+\end{scopebox}
+
+\begin{keytakeaways}
+\item A cryptographic bill of materials is a machine-readable list of your
+cryptographic assets. Start with a flat table; adopt a schema later.
+\item CISA's minimum elements land around 19 March 2027. Build to that
+shape now and you are conformant on the day.
+\item Record the asset state, not just the algorithm. The algorithm with a
+key size and an owner is a record; with state, location and data lifetime
+it is a risk assessment.
+\item A scan is one input. The cryptography that matters most is inside
+code, databases, cloud configurations and firmware.
+\item Keep the table machine-readable and regenerable. A word-processing
+document cannot survive an audit and cannot be turned into CycloneDX or
+SPDX later.
+\end{keytakeaways}
+
+\newpage

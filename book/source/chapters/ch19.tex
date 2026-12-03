@@ -1,0 +1,278 @@
+\chapter{Branch Offices, Remote Access and Site-to-Site Tunnels}
+\label{ch:branch-tunnels}
+
+This chapter is the procedure for the connections that carry your staff and
+your branches: the VPN concentrators, the site-to-site tunnels, the remote
+access clients, and the overlay that sits between them.
+
+\begin{scopebox}{Scope}
+This chapter covers IPsec and IKEv2 tunnels, remote user access, and the
+SD-WAN overlay. It does not cover \idx{certificate}-based IPsec authentication,
+which is a separate problem with the same root-first ordering as every
+other certificate chain. It does not cover third-party tunnels you do not
+operate, including some managed SD-WAN services, and it does not cover
+site-to-site tunnels that terminate at a cloud provider's VPN service,
+which are covered in the platform chapters.
+\end{scopebox}
+
+\section{Why the network layer moved first}
+
+The network layer shipped first because \idx{IPsec} was the easiest place
+to add
+a hybrid key exchange and the least disruptive to add it. A tunnel
+negotiates its algorithms at connection time. Nothing about the traffic
+changes shape, nothing about the addressing changes, and nothing has to
+be re-signed.
+
+\begin{evidencebox}{Evidence note}
+The MITRE post-quantum cryptography capability development report found
+post-quantum key establishment in general release in five of the six
+categories where it applies: web browsers, web servers, VPN and network
+encryption, public key infrastructure and certificate authority
+management, and cloud service connectivity. Signatures were in general
+release in two.
+
+That is the shape of the whole migration in one sentence. Key agreement
+is a network-layer problem and it is largely solved. Signatures are a
+public key infrastructure problem and they are not.
+\end{evidencebox}
+
+\section{What has shipped}
+
+\begin{table}[htbp]
+\centering
+\caption{The appliance vendors that have shipped post-quantum key
+agreement, with the product and version that carries it. Dates are the
+vendor's own.\label{tab:ch19-vendors}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.22\textwidth} L{0.30\textwidth} X}
+\toprule
+Vendor & Product and version & Status \\
+\midrule
+Fortinet & FortiOS 7.6, FortiOS 8.0, FortiWeb 8.0.3 & GA from July 2025.
+Production ML-KEM over IKEv2 \\
+Palo Alto Networks & PAN-OS 11.2 and 12.1 Orion & GA from August 2025.
+Ships all three NIST post-quantum standards \\
+Check Point & Gaia R82 & GA. Production ML-KEM over IKEv2 \\
+Cisco & ASA 9.19 & Transitional GA \\
+Cisco & Secure Firewall FTD 10.5, ASA 9.25 & GA targeted for late 2026,
+with ML-DSA following in 2027 \\
+Cisco & 8000 Series secure routers & 2026 product milestone \\
+Akamai & Edge & Hybrid X25519MLKEM768 end to end since August 2026, on by
+default client to edge and edge to edge \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Also shipping, from the same survey work: NetApp, Ciena, Juniper, IBM
+NIM, Citrix NetScaler, Zscaler, A10, Progress, Kemp, Tufin, Venafi, F5,
+NetBrain, Nokia and Ericsson.
+
+\section{One branch, both ends, and a capture}
+
+\begin{workedbox}{Worked example: one branch, both ends, and a capture}
+
+The setting is a branch office with a Fortinet firewall in the rack and a
+head office behind a Palo Alto firewall. They are joined by an IKEv2
+site-to-site tunnel carrying point-of-sale traffic. The question is
+whether that tunnel is protected by the new key agreement.
+
+\textbf{Step one: write down both ends.}
+
+\begin{Verbatim}
+show version | include Version
+\end{Verbatim}
+
+The command is vendor-specific, but the four facts you need are the same
+everywhere: the platform, the software version, the peer, and whether the
+tunnel is IKEv1 or \idx{IKEv2}. Record all four per tunnel, not per site. A site
+with four tunnels has four different answers.
+
+\textbf{Step two: confirm the software is new enough.} For the Fortinet
+side, FortiOS 7.6 from July 2025 carries production ML-KEM over IKEv2. For
+the Palo Alto side, PAN-OS 11.2 and 12.1 Orion do. A Cisco ASA on 9.19
+is transitional GA; the Secure Firewall FTD 10.5 and ASA 9.25 are
+published targets for late 2026, with ML-DSA following in 2027.
+
+\textbf{Step three: upgrade rather than configure.} On every platform in
+scope, the hybrid key exchange arrives with the software. There is no
+configuration switch for it. The platform negotiates the hybrid group
+automatically once it understands it, and falls back to the classical
+group when the peer does not.
+
+\textbf{Step four: capture the negotiation, on a lab pair first.}
+
+\begin{Verbatim}
+debug ike packet
+\end{Verbatim}
+
+What success looks like: the IKE SA INIT exchange carries a key
+exchange payload listing the hybrid group among the groups offered, and
+the tunnel comes up.
+
+What failure looks like: the tunnel comes up, and the negotiation shows
+only the classical group. That is not a broken tunnel. It is a working
+tunnel that is not protected, and you will not see it without the
+capture.
+
+\textbf{Step five: check the client, for remote users.} Remote access is
+only as good as the endpoint. The clients are ahead of the concentrators:
+major browsers and Apple have shipped hybrid support, the major VPN
+clients have shipped it, and OpenSSH 10.0 shipped
+\texttt{sntrup761x25519-sha512} for hybrid SSH key exchange.
+
+\textbf{Step six: check the overlay separately.} If you run an SD-WAN
+fabric, the fabric's own control and data plane is a second estate inside
+your estate. Fortinet, the Cisco 8000 Series secure routers and Palo Alto
+each have 2026 product milestones here, and they are milestones for the
+overlay, not for the branch firewall.
+
+\end{workedbox}
+
+\section{The procedure, step by step}
+
+\begin{enumerate}
+\item \textbf{List the tunnels that matter.} Every remote-access and
+site-to-site tunnel, with the platform and version, the peer, the IKE
+version, and what data crosses it.
+\textbf{Success:} every tunnel has all four facts.
+\textbf{Failure:} a tunnel with no recorded peer version, which is the
+one you will not be able to chase later.
+\textbf{Blast radius:} none. \textbf{Reversal:} nothing to reverse.
+
+\item \textbf{Confirm the software version against the vendor matrix.}
+\textbf{Success:} every tunnel is either on a shipping version, or on the
+upgrade plan with a date.
+\textbf{Failure:} a tunnel on an IKEv1 peer, which has no hybrid
+key agreement at all, because the hybrid group is an IKEv2 feature.
+\textbf{Blast radius:} none. \textbf{Reversal:} nothing to reverse.
+
+\item \textbf{Upgrade, one site at a time, starting with a lab pair.}
+The upgrade is the whole of the work; there is no policy to write.
+\textbf{Success:} the tunnel comes up and the capture shows the hybrid
+group. \textbf{Failure:} the tunnel comes up and shows only the
+classical group, which means the peer is too old or the identifiers do
+not match.
+\textbf{Blast radius:} the tunnel itself. An upgrade that fails to
+reload leaves the site without its link.
+\textbf{Reversal:} the site keeps the previous image and reloads it, and
+the tunnel comes back in its previous state.
+
+\item \textbf{Test the actual tunnel between the actual peers.} A
+vendor's feature matrix is a claim about a product, not about a pair of
+products talking to each other.
+\textbf{Success:} a capture showing the hybrid identifier.
+\textbf{Failure:} a capture showing only the classical group on a tunnel
+that otherwise works.
+\textbf{Blast radius:} none; this is observation.
+\textbf{Reversal:} nothing to reverse.
+
+\item \textbf{For remote user access, check the client inventory.} Record
+the operating system and the client version for every remote endpoint
+population, starting with contractor and personal devices.
+\textbf{Success:} every population has a client version and a date.
+\textbf{Failure:} a population with no version, which is usually the one
+that cannot be patched.
+\textbf{Blast radius:} none. \textbf{Reversal:} nothing to reverse.
+
+\item \textbf{Record the peer matrix.} For every external peer, write down
+their software version and whether the tunnel negotiates hybrid today.
+\textbf{Success:} the matrix exists, and every classical row has a date
+attached.
+\textbf{Failure:} a peer who cannot be asked, which is a contractual
+conversation rather than a technical one.
+\textbf{Blast radius:} none. \textbf{Reversal:} nothing to reverse.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{The peer matrix. One row per tunnel endpoint you do not
+control. The third column is the answer you are looking for, and every
+classical row needs a name and a date beside it.\label{tab:ch19-peers}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.24\textwidth} L{0.30\textwidth} X}
+\toprule
+Peer & Platform and version & Negotiated group, and the action \\
+\midrule
+Head office firewall & PAN-OS 12.1 Orion & Hybrid. No action \\
+Branch firewall & FortiOS 8.0 & Hybrid. No action \\
+Partner site & Vendor software, version unknown & Classical. Ask the
+partner for the version in writing, and record the date you asked \\
+Managed SD-WAN service & Provider-operated & Not ours to test. Raise it
+as a contractual change and record the response date \\
+Legacy site & Cisco ASA 9.19, IKEv1 & No hybrid key exchange available
+on IKEv1. Schedule the IKEv2 upgrade \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{trapbox}{Trap: the identifiers are not yet standard}
+The algorithm-specific draft for ML-KEM in IKEv2,
+\texttt{draft-ietf-ipsecme-ikev2-mlkem}, has not been published as an RFC.
+Current vendor implementations therefore use pre-RFC algorithm
+identifiers.
+
+The consequence is that two vendors can both claim production ML-KEM
+IKEv2 support and still fail to negotiate with each other. There is no
+configuration that fixes this. There is only testing the actual tunnel
+between the actual peers, and the survey work calls it the single most
+important open item in the network layer.
+
+The related trap is upgrading one side only. A tunnel negotiates the
+intersection of what both ends support. Upgrade one end and you get a
+classical tunnel with no error message and no visible symptom.
+\end{trapbox}
+
+\begin{contextbox}{Context note: a claim is not a default}
+The PQprobe Q3 2026 assessment scanned eleven products whose vendor
+material claims deployed post-quantum key exchange, and found nine
+negotiating ML-KEM by default on every host scanned. Every post-quantum
+negotiation in that cohort was X25519MLKEM768.
+
+A vendor feature matrix and a deployed default are different claims, and
+only the second one protects you. When the matrix says the product
+supports post-quantum key exchange, the question to ask is whether it
+does so by default, and the only way to answer that is to capture the
+negotiation on your own hardware.
+\end{contextbox}
+
+\section{Measuring the tunnels}
+
+\begin{measurebox}{Measurement}
+For every tunnel, capture the negotiated key exchange group from the IKE
+debug output and store it with the tunnel inventory. Not a sample: every
+tunnel, including the remote access ones.
+
+Two targets. One hundred per cent of IKEv2 tunnels negotiating a hybrid
+group. And every peer still on an IKEv1 tunnel recorded as a migration
+item, with an owner and a date, because an IKEv1 tunnel has no hybrid
+key agreement available to it at any price.
+
+Re-capture after every firmware upgrade. The upgrade that breaks the
+negotiation is the one you did not test.
+\end{measurebox}
+
+\begin{keytakeaways}
+\item The network layer moved first, because IPsec was the easiest place
+to add a hybrid key agreement and the least disruptive. Key establishment
+is in general release in five of the six categories where it applies;
+signatures in two.
+\item Fortinet FortiOS 7.6, Palo Alto PAN-OS 11.2 and 12.1 Orion, and
+Check Point Gaia R82 all ship production ML-KEM over IKEv2 today. Cisco
+ASA 9.19 is transitional GA, with FTD 10.5 and ASA 9.25 published for
+late 2026 and ML-DSA following in 2027.
+\item The work is an upgrade, not a configuration. There is no policy to
+write, and a platform that understands the group negotiates it
+automatically.
+\item The ML-KEM draft for IKEv2 is not yet an RFC, so vendors use
+pre-RFC identifiers and two vendors can both claim support and still fail
+to negotiate. Test the actual tunnel between the actual peers.
+\item Capture the negotiation. A tunnel that comes up showing only the
+classical group is a working, unprotected tunnel, and it produces no
+error message.
+\item Every peer still on IKEv1 is a migration item with a name and a
+date, because no upgrade on your side will give that tunnel a hybrid
+key exchange.
+\end{keytakeaways}
+
+\newpage

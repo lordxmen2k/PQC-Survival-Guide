@@ -1,0 +1,221 @@
+\chapter{What the Authorities Actually Require, Side by Side}
+\label{ch:authorities}
+
+There are now more published instruments bearing on post-quantum migration
+than an organisation can reasonably read. They differ in status, in scope,
+in date, and in what they actually require of you. Conflating them is the
+most common error in practitioner writing, and it has a specific cost: an
+organisation that treats indicative guidance as binding will either panic or
+under-build, and one that treats binding obligations as advisory will be
+late.
+
+\begin{scopebox}{Scope}
+This chapter is the reference table of instruments and their status. It does
+not cover the regional supplier landscape, which is Chapter 15, and it does
+not give the regional procedures, which are in the scenario chapters.
+\end{scopebox}
+
+\section{The status vocabulary, stated once}
+
+Four words carry the entire meaning of the table below, and they are used
+strictly.
+
+\begin{description}
+\item[\textbf{Binding.}] You are legally or contractually required to comply.
+Non-compliance has a regulator, an auditor or a customer behind it.
+\item[\textbf{Procurement-bound.}] Not a legal obligation on you, but your
+suppliers are bound, which means your supplier will require it of you, and
+your contracts are the channel.
+\item[\textbf{Guidance.}] A published recommendation from a standards body or
+a government. Following it is how you demonstrate to an auditor that you
+did the right thing. Not following it is not, in itself, a breach.
+\item[\textbf{Indicative.}] A published date or target with no enforcement
+mechanism. Useful for planning. Not a deadline you will be called to account
+against.
+\end{description}
+
+\begin{table}[htbp]
+\centering
+\caption{Every published instrument that bears on an enterprise, with its
+status and its date.\label{tab:authorities}}
+\scriptsize
+\begin{tabularx}{\textwidth}{L{0.14\textwidth} L{0.16\textwidth} L{0.145\textwidth} X}
+\toprule
+Jurisdiction & Instrument & Status & Date and requirement \\ \midrule
+United States & Executive Order 14412 & Binding on federal agencies; reaches
+contractors & 30 days from 22 June 2026: name a PQC migration lead and file
+it with OMB and the National Cyber Director. \\
+United States & EO 14412 Sec.~4 & Binding on federal agencies & 90 days: OMB
+guidance requiring inventory review, PQC key establishment by 31 December
+2030, PQC digital signatures by 31 December 2031, and a submitted plan. \\
+United States & EO 14412 Sec.~4 & Binding on federal agencies & 180 days: a NIST
+PQC migration pilot on NIST's own systems, complete by 31 December 2027. \\
+United States & EO 14412 Sec.~5 & Binding on federal agencies & 270 days, so
+about 19 March 2027: CISA publishes the minimum elements for a cryptographic
+bill of materials. \\
+United States & NIST IR 8547 & Guidance & Final 27 October 2026. Quantum-vulnerable
+public-key algorithms deprecated after 2030, disallowed after 2035. \\
+United States & CNSA 2.0 (FAQ v2.2) & Binding on National Security Systems;
+procurement-bound for everyone else & 1 January 2027: required in all new
+acquisitions. 31 December 2030: non-supporting equipment phased out.
+31 December 2031: mandated for use. \\
+United States & NSA advisory, 2 December 2026 & Advisory; adds no new dates &
+Immediate: accelerate. This is the document to cite for \emph{why now}. \\
+European Union & NIS Cooperation Group PQC Roadmap & Guidance & 31 December
+2026: national roadmaps. 21 December 2030: high-risk use cases migrated,
+including critical infrastructure and finance. 2035: finish what is feasible. \\
+European Union & COM(2026) 13 & \textbf{Proposed directive} amending NIS2 &
+Adoption date not set. Article 7(2)(k) would require national PQC
+transition policies \textemdash{} the first explicit PQC requirement in
+directive text. \\
+European Union & DORA and Delegated Regulation & Binding on financial entities &
+In force since 5 January 2025: ICT risk management and third-party risk.
+Does not mention post-quantum by name, and does not have to. \\
+United Kingdom & NCSC migration timelines & Indicative & 2028: an initial
+plan covering the entire estate. 2031: critical infrastructure and
+sensitive-data handlers upgraded. 2035: complete. \\
+Canada & ITSM.40.001 & Binding on departments & April 2026: each department
+develops an initial post-quantum migration plan. \\
+Australia & ACSC Information Security Manual & Binding under the national
+security framework & Published September 2026; refined migration plan by end
+of 2026. National target 2030. \\
+Singapore & CSA Quantum-Safe Migration Handbook v1 & Published 16 July 2026 &
+Three milestones for Critical Information Infrastructure. \\
+India & Critical infrastructure target & Policy & 2029. \\
+China & National quantum mandate; SM2, SM3, SM4 & Policy & 2033. \\
+Gulf, notably UAE & UAE Cyber Security Council and ATRC & National programme,
+11 May 2026 & No date in the instrument; QuantumGate discovery tooling and
+TII national cryptographic libraries. \\
+Africa & SITG readiness assessment & Assessment, 54 states & No dates.
+For 46 of 54 states, no publicly verifiable PQC-specific activity above the
+lowest evidence threshold. \\
+Global payments & PCI DSS v4.0.1, requirements 12.3.3 and 4.2.1.1 &
+\textbf{Binding, contractual} & Required since 31 March 2025: cipher suite
+and protocol inventory, viability monitoring and a response plan reviewed at
+least every twelve months, and a trusted key and certificate inventory. \\
+Web, globally & CA/Browser Forum certificate lifetimes & Binding on public CAs &
+15 March 2026: 200 days. 15 March 2027: 100 days. 15 March 2029: 47 days. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{workedbox}{Worked example: does Executive Order 14412 touch you?}
+The definition that decides the scope of EO 14412 is \emph{high impact
+system}, and it is narrower than it sounds. It means an information system
+where at least one of the three security objectives \textemdash{}
+confidentiality, integrity or availability \textemdash{} carries a FIPS 199
+potential impact value of \emph{high}.
+
+FIPS 199 is the document that assigns those impact levels, and it is a public
+federal standard. Determining whether you are in scope takes an afternoon and
+costs nothing:
+
+\begin{enumerate}
+\item List the information systems in your organisation's inventory. For a
+commercial organisation this is the configuration management database, the
+asset register, or the CMDB; for a regulated one it is often already there.
+
+\item For each system, look up the FIPS 199 impact assignment. In a US federal
+environment it is recorded in the system security plan or the authorisation
+package. In a commercial organisation, where nobody has assigned impact
+levels, the assignment is the starting point and it is yours to make.
+
+\item Count the systems marked \emph{high} in any of the three categories.
+That set is the EO 14412 population, if you are a federal agency or a
+contractor operating one of these systems.
+\end{enumerate}
+
+\textbf{What you get from the exercise}, even if you conclude that the order
+does not apply to you, is a list of systems with an assigned confidentiality,
+integrity and availability impact \textemdash{} which is precisely the input
+the discovery process in Chapter 20 needs to prioritise. The order is a
+free prioritisation framework, and the prioritisation is the same one you
+would have built anyway for a risk register.
+\end{workedbox}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig_deadlines.pdf}
+\caption{Every published date, in one place. The status column matters as much as the date: binding, guidance and indicative are not the same thing.\label{fig:deadlines}}
+\end{figure}
+
+\section{The three dates to put in a plan first}
+
+If a plan can hold only three dates, these are they.
+
+\begin{enumerate}
+\item \textbf{19 March 2027 \textemdash{} CISA's cryptographic bill of
+materials minimum elements.} EO 14412 Sec.~5 requires CISA, with NIST, to
+publish the agencies' considered view of the minimum elements for a
+cryptographic bill of materials, enabling automated assessment of
+cryptographic assets in hardware and software. Build your inventory to that
+shape before the specification exists, and you will be conformant on the day
+it is published rather than two years later.
+
+\item \textbf{31 December 2027 \textemdash{} the NIST pilot completes.} The
+order requires Commerce, through NIST, to initiate a PQC migration pilot on
+a subset of NIST's own systems. That pilot is the first real-world data on
+what a working migration actually costs, which is the number Chapter 7
+cannot give you today. When it lands, replace this book's planning
+assumption with a measured figure.
+
+\item \textbf{15 March 2027 \textemdash{} public certificate lifetimes drop
+to 100 days.} Five-times-yearly reissue is a different operating model from
+twice-yearly, and the operational capability to reissue at that cadence
+has to exist before the deadline arrives. It is also the natural vehicle for
+post-quantum issuance, and the reason Chapter 13 tells you to fix your
+renewal pipeline before you try to change your algorithms.
+\end{enumerate}
+
+\begin{contextbox}{Context note}
+The certificate lifetime schedule deserves more attention than it gets. The
+CA/Browser Forum compresses public certificate lifetimes from 398 days to
+200 days on 15 March 2026, to 100 days on 15 March 2027, and to 47 days on
+15 March 2029. Every organisation that renews certificates by hand is going
+to break under that schedule, and it is going to break for reasons that have
+nothing to do with post-quantum cryptography. If you fix one operational
+weakness this year, fix this one; it is the one most likely to cause an
+outage.
+\end{contextbox}
+
+\section{What to cite, and what not to cite}
+
+A risk committee will ask which of these to believe. The answer is in
+Chapter 2, and it is worth restating here because the citation practice
+matters as much as the position.
+
+\textbf{Cite the deadline, not the severity.} Nobody disputes the dates.
+Every one of the instruments in Table~\ref{tab:authorities} has a published
+date and a published requirement, and all three governments that disagreed
+in December 2026 agree on the direction and the sequence.
+
+\textbf{Do not cite the NSA's severity assessment alone.} If you cite only
+\emph{``significant threat''} to your regulator and they have read the joint
+statement, your argument collapses under a single follow-up question. Cite
+both, and explain that they describe different things: long-run risk to
+sensitive data, and present exploitability respectively.
+
+\textbf{Do not cite a market forecast as though it were a cost figure.} Two
+analyst figures circulate widely, one for the migration services market and
+one for the wider market; they measure different things and their
+discrepancy should be explained rather than averaged. Neither is an
+authoritative per-enterprise cost, and Chapter 7 says so where it matters.
+
+\begin{keytakeaways}
+\item Four status words carry the whole table: binding, procurement-bound,
+guidance, indicative. Use them exactly.
+\item The live binding obligations found in this research are Executive
+Order 14412 for US federal agencies and their contractors, and PCI DSS
+v4.0.1 requirements 12.3.3 and 4.2.1.1 for anyone in the payments chain.
+Everything else is guidance, procurement pressure, or indicative.
+\item The EU's proposed NIS2 amendment, COM(2026) 13, would put the first
+explicit post-quantum requirement into directive text. It is a proposal.
+Track it; do not plan against it as though it were law.
+\item The three dates to diarise: 19 March 2027 for the CBOM specification,
+31 December 2027 for the NIST pilot, and 15 March 2027 for 100-day
+certificates.
+\item In a committee, cite the deadline and cite both December statements.
+Never one.
+\end{keytakeaways}
+
+\newpage

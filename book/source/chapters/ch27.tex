@@ -1,0 +1,222 @@
+\chapter{Risk, Cost and the Board}
+\label{ch:board}
+
+This chapter has one purpose: to give you a document that can go to a
+board, and to tell you honestly what the numbers in it are worth. The
+second part matters more than the first, because the market is full of
+cost figures that are not cost figures.
+
+\begin{scopebox}{Scope}
+This chapter is about the brief to the board and the cost of the
+programme. It does not cover the technology, which is Part II, and it
+does not cover how to build the inventory, which is Chapter 21.
+\end{scopebox}
+
+\section{The brief, in the order that works}
+
+Seven points, and the order is not stylistic. Each one removes a
+question the board would otherwise ask, and the question it removes is
+the one that would have derailed the meeting.
+
+\begin{enumerate}
+\item \textbf{Our risk is a confidentiality risk, not an availability one.}
+A future attacker breaks the key, not the service. The exposure is the
+data we hold today whose secrecy matters later. Say this first, because
+the board's mental model is usually availability and the rest of the
+argument does not land without it.
+
+\item \textbf{Our exposure is set by data lifetime, not by quantum
+timelines.} We do not need to forecast the day a quantum computer
+arrives. We need to know how long our sensitive data must stay secret.
+This is the sentence that makes the rest of the brief defensible, because
+it removes the only part nobody can be held to.
+
+\item \textbf{The transition is a multi-year technology change with dated,
+published deadlines.} 2030 and 2035 from NIST IR 8547; 2027, 2030, 2031,
+2033 and 2035 by system type from CNSA 2.0; 2026, 2030 and 2035 from the
+EU roadmap; 2028, 2031 and 2035 from the United Kingdom; and a binding
+payment-card obligation that has been live since 31 March 2025. Nobody
+disputes a date.
+
+\item \textbf{We cannot skip discovery.} We do not know our own
+exposure. This is the least comfortable point and it must be made early,
+because it is the one that justifies the spend.
+
+\item \textbf{The fast part is cheap and mostly already available.}
+Enabling hybrid TLS at edges you already run is configuration, not
+procurement. Boards respond well to this: it says the programme starts
+with work rather than with a purchase.
+
+\item \textbf{The slow part is ours.} Certificates and application code.
+Being honest about which parts are hard is what distinguishes a brief
+from a pitch.
+
+\item \textbf{We should ask our regulator and our largest partners what
+they expect}, because the mandate is coming from both.
+\end{enumerate}
+
+\begin{workedbox}{Worked example: the question that will be asked, answered}
+A director will ask: \emph{``are we saying we have been breached, or that
+we might be?''}
+
+\textbf{The wrong answer} is \emph{``no, and there is no risk''}, which
+contradicts the NSA advisory and undermines every other sentence in the
+brief. It also invites the follow-up you cannot answer.
+
+\textbf{The wrong answer two} is \emph{``yes, we are at risk''}, which is
+not true, because no currently deployed system is broken by the December
+2026 disclosures, and the joint statement from the Office of the National
+Cyber Director, the NSA and CISA says exactly that.
+
+\textbf{The answer that holds up} is: \emph{``Neither, and here is what we
+know. Nothing we run is broken today, and the three United States
+agencies that commented on 2 December 2026 agree on that. What the NSA
+says, and what we are planning against, is that adversaries are already
+collecting encrypted information to decrypt later, when the capability
+exists. The consequence for us is a deadline that comes from how long our
+data must stay secret, which is a number we can write down this quarter.''}
+
+That answer gives the board three things it can act on: the risk is not
+today, the deadline is ours rather than the attacker's, and the next step
+is cheap. It cites both December statements, which is the citation
+practice from Chapter 4.
+\end{workedbox}
+
+\section{What the cost figures are worth}
+
+\begin{table}[htbp]
+\centering
+\caption{The cost material, and what each document is for. The last column
+is the honest assessment.\label{tab:cost-sources}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.27\textwidth} L{0.16\textwidth} X}
+\toprule
+Source & Date & What it is, and what it is worth \\ \midrule
+White House OMB, \emph{Report on Post-Quantum Cryptography} & July 2024 &
+The federal strategy, required by the Quantum Computing Cybersecurity
+Preparedness Act (Public Law 117-260, 6 U.S.C. 1526). Contains rough
+order-of-magnitude funding estimates for federal systems. Useful as a
+structure, not as a number for your organisation. \\
+CFDIR Quantum-Readiness Working Group, \emph{Framework for Estimating the
+Costs of Migrating to PQC}, v01 & 29 June 2026 & The most practically
+useful document found for an enterprise building a budget, and the one
+this chapter would anchor a cost model on. Canadian, and written for the
+purpose. \\
+PQC migration services market report & 27 October 2026 & USD 586.0 million
+in 2025 and USD 858.7 million in 2026, projected to USD 7.85 billion by
+2036 at a 24.8 per cent compound annual growth rate. An analyst forecast
+of one segment. \\
+Wider PQC market report & October 2026 & USD 0.60 billion in 2026 rising
+to USD 3.80 billion by 2031 at a 44.5 per cent compound annual growth
+rate. A different market from the row above. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{evidencebox}{Evidence note}
+The two market figures measure different things: migration services against
+the whole market. They are not in conflict and they must not be averaged,
+because a board that has been shown an average of two incompatible
+numbers has been shown nothing. Both are analyst forecasts, not
+authoritative estimates, and neither is a per-enterprise cost.
+
+\textbf{There is no authoritative per-enterprise migration cost figure.} The
+research for this book looked for one and did not find it. What exists is
+frameworks, federal rough estimates and market forecasts. If you need a
+number for your organisation, you have to build it from the cost of the
+work, which is what the next section does.
+\end{evidencebox}
+
+\section{Building the budget from the work, not from the market}
+
+The cost of a migration programme has four components, and they behave
+differently enough that they must be estimated separately. This is the
+structure the Canadian framework uses, and it is the structure to use.
+
+\begin{table}[htbp]
+\centering
+\caption{The four cost components.\label{tab:cost-components}}
+\small
+\begin{tabularx}{\textwidth}{L{0.20\textwidth} L{0.18\textwidth} X}
+\toprule
+Component & Scale & What drives it \\ \midrule
+People & Fractions of a person to several people over years & The inventory
+and the application layer. This is the dominant cost in every shape except
+the small business. \\
+Platform & Usually zero to a low five-figure annual cost & Additional key
+management tiers, hardware security modules, discovery tooling, and the
+renewal automation that the certificate lifetime compression forces. \\
+Licences and services & The component most often oversold & Migration
+services, advisory, and managed agility services. Buy these for the work
+you cannot do, not for the work you can. \\
+Risk and disruption & The component nobody budgets & The cost of the
+certificates that do not renew, the integrations that break, and the
+customers who cannot connect. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{trapbox}{Trap: budgeting the licences and not the disruption}
+In every organisation shape, the fourth component is larger than the third
+and it is the one that is missing from the budget. It is the cost of the
+certificates that do not renew, the integrations that break, and the
+customers who cannot connect.
+
+It is also the component that the certificate lifetime compression makes
+real in 2027 whether or not anyone does anything about post-quantum
+cryptography. \textbf{If you fix one operational weakness this year, fix}
+\textbf{automated renewal.} It is the one most likely to cause an outage,
+and it is the one most likely to be blamed on the migration.
+\end{trapbox}
+
+\begin{workedbox}{Worked example: a first budget, with its inputs shown}
+A mid-market organisation, 400 staff, three applications, one datacentre,
+two clouds. A regulatory deadline of 2031 for signatures. The estimates
+below are this book's planning assumptions, with the basis stated, not a
+published figure.
+
+\textbf{People.} Discovery is the largest single item and it is not the
+algorithm work: two people for six weeks to build the inventory and the
+data lifetime table, then a quarter of a person a month to keep it alive.
+The application layer is the other large item, sized from the inventory
+rather than guessed: if the inventory finds 40 call sites with hardcoded
+algorithm identifiers, that is 40 small changes across two release
+cycles, which is weeks of engineering spread over quarters, not a year of
+one person. This is the point of doing discovery first: it is what makes
+the people estimate defensible.
+
+\textbf{Platform.} Additional key management tier, renewal automation,
+and a discovery tool if you buy one. The renewal automation is not
+optional, because of the 100-day lifetime on 15 March 2027.
+
+\textbf{Licence and services.} One discovery tool if the internal
+inventory does not hold up, and advisory hours for the certificate
+programme if you do not run a private certificate authority. Nothing else
+in year one.
+
+\textbf{Risk and disruption.} Zero in the plan, because the plan puts
+every change behind a reversible switch with an unchanged default. It is
+non-zero only if you skip that, which is why the plan is written the way
+it is.
+
+\textbf{What the number does not include.} The regulatory obligation
+itself. There is no cost line called \emph{``compliance''}, because the
+obligation is not optional and no amount of money changes it.
+\end{workedbox}
+
+\begin{keytakeaways}
+\item The brief leads with confidentiality, then data lifetime, then the
+dates. Every other order loses the room.
+\item There is no authoritative per-enterprise cost figure. Build the
+budget from the four components, with the Canadian framework as the
+structure.
+\item The two market forecasts measure different things. Do not average
+them, and do not present either as a cost.
+\item The dominant cost is people, and its size is only defensible after
+the inventory. This is the commercial argument for discovery.
+\item Budget the disruption. It is larger than the licences, and in 2027
+the certificate renewal cadence will create it whether or not anybody
+migrates.
+\end{keytakeaways}
+
+\newpage

@@ -1,0 +1,286 @@
+\chapter{Devices, Internet of Things and Embedded Systems}
+\label{ch:iot-embedded}
+
+This chapter is the procedure for devices whose cryptography is in
+firmware, in factories and in the ground, and cannot be changed quickly.
+
+\begin{scopebox}{Scope}
+This chapter covers devices that were designed, certified and shipped
+years ago, deployed where you cannot easily reach them, and likely to be
+deployed for years yet. It does not cover post-quantum secure elements in
+hardware, which is a silicon design question. It does not cover quantum
+key distribution, which is a different technology with a different cost and
+a different trust model, and is not a substitute for post-quantum
+cryptography in this context. It does not name device families, because
+the answer is in each vendor's roadmap and the roadmap is the source.
+\end{scopebox}
+
+\section{Why this is the hard case}
+
+Every other scenario in this book ends with a configuration change or an
+upgrade. This one often ends with a decision not to.
+
+A device with a ten-year design life will still be in service ten years
+after the algorithms it uses have become unusable, and it will have been
+certified against a regulatory regime that has no post-quantum option.
+The deadline here is the longest in the estate, and the cost of ignoring
+it is also the longest, because the data a device gathers is often
+retained long after the device is gone.
+
+The reason is size. The Internet Engineering Task Force's draft on
+quantum-ready usage profiles for TLS and DNS is explicit that \idx{SLH-DSA} and
+\idx{ML-DSA} signatures are considerably larger than Ed25519 or ECDSA-P256, and
+that this poses challenges for constrained environments.
+
+\begin{evidencebox}{Evidence note}
+That draft is the IETF's own working document, and it is not a standard.
+Its statement is the working group's assessment of a real constraint, not
+a prediction about a product.
+
+The counter-evidence matters too. The network appliance layer shipped
+first and shipped well: Fortinet FortiOS 7.6, Palo Alto PAN-OS 11.2 and
+12.1 Orion and Check Point Gaia R82 all carry production \idx{ML-KEM}
+over IKEv2, and the MITRE capability report found post-quantum key
+establishment in general release in five of the six categories where it
+applies. Constrained embedded devices are not in those five. The
+appliance market had a vendor willing to ship; the device market has a
+certification regime that has no post-quantum profile yet.
+\end{evidencebox}
+
+\section{Four device classes, and what is possible in each}
+
+
+\section{Worked example: an instrument estate, classified}
+
+The setting is a mixed estate: 40,000 electricity meters reporting to a
+gateway, 6,000 building temperature sensors, and 900 industrial sensors
+wired into a safety system. The instruments have no public network
+address, and they are not reachable without a site visit. The data
+lifetime register for this estate reads as follows, and it is the register
+that decides everything.
+
+\begin{table}[htbp]
+\centering
+\caption{The device classes, and the realistic limit on each. The class
+decides the gate, so classify before you plan anything else.\label{tab:ch20-classes}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.30\textwidth} L{0.20\textwidth} X}
+\toprule
+Device class & Realistic limit & What is possible \\
+\midrule
+General-purpose Linux appliance you can update & None & Full migration, in
+the order of the other scenarios \\
+Microcontroller with flash and a bootloader you control & Often & Firmware
+signing can move to LMS or XMSS; the protocol may not \\
+Constrained sensor with fixed firmware & Severe & Often nothing.
+Compensating control only \\
+Device whose vendor will never ship post-quantum & None & Compensating
+control only, and a contractual conversation with your customers \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{workedbox}{Worked example: classifying a mixed instrument estate}
+\textbf{The estate.}
+
+\begin{Verbatim}
+40,000  electricity meters, 7 year dispute window
+ 6,000  building temperature sensors, 2 year retention
+   900  industrial safety sensors, integrity only
+\end{Verbatim}
+
+\textbf{Meter readings.} A meter reading that determines a customer's
+bill has to survive a dispute for seven years. That is the longest-lived
+data in the estate, and it is collected by a device with a fixed
+firmware image and no update path. Confidentiality requirement: seven
+years. Device life: not stated by the vendor. On the evidence available,
+this is a gate.
+
+\textbf{Temperature sensor data.} Two years of retention. The
+requirement is well inside the life of the device, so the cryptography
+does not have to be replaced to keep the data secret for as long as
+anyone cares. This one is a compensating control (\idx{compensating control}), not a
+project.
+
+\textbf{Safety sensors.} No confidentiality requirement at all, only
+integrity: the reading must not be forged. Integrity has a different
+post-quantum answer, because signatures are the slow part, and the
+readings also have the shortest retention of the three. Treat this class
+as integrity work on a separate timetable.
+
+\textbf{The resulting register.} One row per class, with the gate, the
+owner and the date.
+
+
+\textbf{What this example does not settle.} It does not settle whether
+the meter gateway can be replaced, because that is a vendor question, and
+the answer belongs in the inventory as a date, not in a plan as an
+assumption.
+\end{workedbox}
+
+\begin{table}[htbp]
+\centering
+\caption{The device register after classification. One row per class, not
+one row per device, because a class is what you can act on.\label{tab:ch20-register}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.20\textwidth} L{0.26\textwidth} X}
+\toprule
+Class & Requirement & Gate, owner and date \\
+\midrule
+Meters & Seven years of confidentiality & \idx{PQ gateway} at the
+gateway, which the vendor controls. Owner: metering operations. Review:
+the date the vendor confirms the post-quantum gateway release \\
+Temperature sensors & Two years of confidentiality & Compensating
+control on the data store, re-encrypted on a seven-year schedule.
+Owner: facilities. Review: annually \\
+Safety sensors & Integrity only & No confidentiality gate. The integrity
+work is tracked with the signature programme, not this one. Owner: plant
+engineering. Review: with the signature plan \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+\section{The procedure, step by step}
+
+\begin{enumerate}
+\item \textbf{Find the estate.} Devices are not usually in the
+cryptographic inventory, which is why they are missed. Two places to look:
+the firmware signing pipeline that produced their images, and the network
+segment they sit on.
+\textbf{Success:} every device class appears in the inventory with an
+owner.
+\textbf{Failure:} a device class that appears on the network and nowhere
+in the inventory, which is the normal state.
+\textbf{Blast radius:} none; this is observation.
+\textbf{Reversal:} nothing to reverse.
+
+\item \textbf{Ask the vendor, in writing, three questions.} Does the
+device support post-quantum key agreement? Can the firmware signing key
+be replaced? What is the end-of-life date? A vendor answer without a
+date is not an answer, and the date goes in the inventory.
+\textbf{Success:} a dated answer for every class.
+\textbf{Failure:} no answer, which becomes a contractual question with
+a date on it.
+\textbf{Blast radius:} none. \textbf{Reversal:} nothing to reverse.
+
+\item \textbf{Fix the firmware signing first.} This is often the
+tractable part, because the signing key is usually yours even when the
+device is not. CNSA 2.0 requires ML-DSA-87 for firmware and software
+signing, with \idx{LMS and XMSS} as the stateful alternatives.
+\textbf{Success:} new firmware images are signed with an algorithm in
+the CNSA 2.0 set, and the signing key is held in a key store you control.
+\textbf{Failure:} a build pipeline that still signs with RSA or ECDSA,
+which is the common state.
+\textbf{Blast radius:} the signing service. Devices that verify only
+the old algorithm will not accept a new signature, so the verifier is the
+constraint.
+\textbf{Reversal:} keep the previous signing key online for as long as
+any device in the field might verify against it.
+
+\item \textbf{Work out what each device's data lifetime actually is.} A
+temperature sensor's data may need to stay confidential for two years. A
+meter reading that determines a customer's bill may need to survive a
+dispute for seven. A device that reports a state change to a safety system
+may need no confidentiality at all, only integrity. Sorting devices by
+data lifetime is what tells you which ones matter.
+\textbf{Success:} every class has a lifetime, written by the business.
+\textbf{Failure:} a class with no lifetime, which is the same as an
+unbounded one.
+\textbf{Blast radius:} none. \textbf{Reversal:} nothing to reverse.
+
+\item \textbf{Apply the gates to everything that cannot move.} In order
+of preference: a post-quantum gateway if the device talks to a network
+you control; re-encryption for the data at rest, if you hold it;
+data-access governance for data in transit you cannot protect
+cryptographically; and a signed risk acceptance with a review date for
+anything else.
+\textbf{Success:} every class has exactly one gate, an owner and a
+review date.
+\textbf{Failure:} a class with two gates, which means nobody has
+decided which one is the real control.
+\textbf{Blast radius:} the gateway itself, when one is deployed. Put it
+in the path deliberately and measure the latency it adds before you rely
+on it.
+\textbf{Reversal:} route the traffic back to the device directly and
+turn the gateway off.
+
+\item \textbf{Use the procurement lever.} If you buy devices, write the
+requirement now: post-quantum key agreement support, or a stated
+end-of-life date for the classical implementation. EO 14412 Sec. 6
+requires federal procurement to coordinate shared procurement of
+post-quantum tools, and the same pressure reaches commercial suppliers
+through the federal acquisition rules and through European and United
+Kingdom procurement.
+\textbf{Success:} the requirement is in the tender document and in the
+contract.
+\textbf{Failure:} a requirement that names a capability without a
+default, which is how you buy the same gap twice.
+\textbf{Blast radius:} none to new devices; it changes what you can buy
+next year.
+\textbf{Reversal:} the clause is in the contract, so it is amended
+rather than withdrawn.
+\end{enumerate}
+
+\begin{trapbox}{Trap: before you classify anything, check what the device
+can actually do}
+A device that cannot be updated cannot be migrated, and a programme that
+discovers this in year two has lost two years. The three vendor questions
+in step two are the check, and they must be answered in writing.
+
+The related trap is assuming the device will be replaced anyway. It might
+be replaced in five years, or in fifteen, or never. Do the data-lifetime
+calculation for each class. If the device outlives the confidentiality
+requirement, it is a gate, not a project. If it does not, it is a note in
+the register, and the effort saved there can be spent on the classes that
+are real.
+\end{trapbox}
+
+\begin{contextbox}{Context note: firmware signing is the tractable part}
+The signing key for your device images is usually yours, even when the
+device is not. That makes firmware signing the one migration in this
+chapter that is entirely within your control, and it is the one the
+deadline arrives for first.
+
+\idx{CNSA 2.0} stages it explicitly. Software and firmware signing go
+exclusively to the CNSA 2.0 algorithm set by 2030, ahead of web and
+cloud, which run to 2033. The set for this purpose is ML-DSA-87, with
+LMS and XMSS as the stateful alternatives, where a signature must be fast
+and the key small.
+
+\end{contextbox}
+
+\section{Measuring the estate}
+
+\begin{measurebox}{Measurement}
+Count devices by class, and for each class record four things: the
+algorithm used, the data lifetime, the gate applied, and the review date.
+
+The number that matters is not the device count. It is the count of
+devices whose confidentiality requirement outlives their crypto-agility.
+That is the real exposure, and it is usually much smaller than the
+estate. Quote that number to the board, and quote the device count only
+as the denominator.
+\end{measurebox}
+
+\begin{keytakeaways}
+\item This is the only scenario where a correct answer is often to do
+nothing, and the discipline is in classifying rather than in migrating.
+\item Devices are missing from the cryptographic inventory because they
+live in the firmware signing pipeline and on the network segment, not in
+the server configuration.
+\item Firmware signing is the tractable part, because the signing key is
+usually yours. CNSA 2.0 requires it exclusively by 2030, ahead of web
+and cloud at 2033.
+\item Size is the constraint, and it is the working group's own
+assessment: post-quantum signatures are considerably larger than Ed25519
+or ECDSA-P256, which is why constrained devices have no post-quantum
+profile yet.
+\item Ask the vendor three questions in writing, and treat an answer
+without a date as no answer. The date is the deliverable.
+\item Measure the devices whose confidentiality requirement outlives
+their crypto-agility, not the estate. That is the exposure, and it is
+usually smaller.
+\end{keytakeaways}
+
+\newpage

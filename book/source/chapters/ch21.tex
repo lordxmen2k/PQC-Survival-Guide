@@ -1,0 +1,241 @@
+\chapter{Discovery: What to Inventory, and How}
+\label{ch:discovery}
+
+If you read one chapter of this book, read this one. Everything else ---
+the providers, the protocols, the roadmaps, the deadlines --- is downstream
+of an answer that almost no organisation has: \emph{where is our
+cryptography?}
+
+\begin{scopebox}{Scope}
+This chapter is about finding and recording what you run. It does not
+describe the cryptographic bill of materials format itself, which is
+Chapter 22, and it does not cover the case where you have been asked to
+justify a budget, which is Chapter 27.
+\end{scopebox}
+
+\section{The rate-limiting step is not the one people budget for}
+
+Every authority in this book converges on the same sequence: \textbf{discover,
+assess, prioritise, then migrate}. CISA, the NSA, NIST, the European Union's
+roadmap, the UK's NCSC and the Canadian cost framework all say it, in that
+order, and they say it for the same reason. The algorithms are chosen. The
+standards are published. The providers are shipping. The only thing that
+stands between an organisation and a plan is not knowing what it owns.
+
+\begin{workedbox}{Worked example: the two questions an inventory answers}
+Two organisations of the same size, same cloud, same industry, same
+compliance regime.
+
+\textbf{Organisation A} runs a post-quantum migration programme. It has
+read the NIST and NSA guidance, selected a hybrid TLS policy for its load
+balancer, and commissioned a cryptographic asset discovery tool. Nine months
+later it has migrated its edge and has a list of 2,400 assets, of which it
+can attribute 1,100 to an owner. It cannot say which of the 1,300
+unattributed assets protect data with a fifteen-year secrecy requirement,
+because the list has no data-lifetime column.
+
+\textbf{Organisation B} runs the same programme. It spends its first eight
+weeks writing down, per system, how long the data must stay secret and who
+owns it. It then scans, and it looks at the code, and it produces a list of
+2,400 assets of which 2,050 have a named owner and a data lifetime. It
+cannot complete the remaining 350 either, but it can rank them, because it
+knows which systems they belong to and what the systems hold.
+
+The difference is not effort or tooling. It is the order of two pieces of
+work. Organisation B's second week cost less than Organisation A's tool
+licence, and it is the thing that makes every later decision possible.
+
+This is why the first step of every procedure in Part III is a table, and
+not a tool.
+\end{workedbox}
+
+\section{Three distinctions that most writing gets wrong}
+
+\begin{enumerate}
+\item \textbf{A certificate inventory is not a cryptographic inventory.} A
+software bill of materials lists the software inside a product. A
+\idx{cryptographic bill of materials} lists the cryptographic assets. A
+certificate inventory lists certificates. Most organisations have only the
+third, and of the three it is the least useful here, because it misses the
+key exchange entirely, and key exchange is the part that must change
+first.
+
+\item \textbf{Network scanning is not inventory.} A scanner sees TLS
+certificates and network-visible signals. The cryptography that matters most
+lives inside application code, inside databases, inside third-party
+libraries, inside cloud key management configurations, and inside
+operational technology firmware that a scanner never touches. The correct
+build is inside-out: from source code, from databases, from cloud APIs and
+from key management systems, with the network scan as one input among
+several.
+
+\item \textbf{Crypto agility is the property; crypto inventory is the
+prerequisite.} This is the most common inversion in vendor material, and it
+is worth being pedantic about. You cannot replace cryptography you cannot
+find, and you cannot be agile about cryptography you have not inventoried.
+Agility is what you build afterwards, and Chapter 24 is about building it.
+\end{enumerate}
+
+\section{How badly this is not being done}
+
+\begin{table}[htbp]
+\centering
+\caption{The visibility numbers, and what each one means. The first row is
+primary research; the second and third reached this book second-hand.\label{tab:visibility}}
+\small
+\begin{tabularx}{\textwidth}{L{0.22\textwidth} C{0.14\textwidth} X}
+\toprule
+Source & Figure & What it says \\ \midrule
+Entrust and Ponemon Institute, 27 January 2026, 4,149 respondents & 38 per
+cent preparing & Organisations preparing for post-quantum, \emph{down} from 41
+per cent the previous year. Progress is going backwards. \\
+Entrust and Ponemon Institute, 2026 & 43 per cent & Organisations with full
+visibility of their cryptographic estate. Fewer than half. \\
+Entrust and Ponemon Institute, 2026 & 41 per cent & Organisations naming
+visibility as their greatest concern. It is the top-ranked problem. \\
+Keyfactor research (second-hand) & 62 per cent & Organisations that do not
+know how many keys and certificates they manage, up from 53 per cent in
+2021. Three certificate-caused outages per 24 months. \\
+DigiCert and Ponemon financial services, January 2025 (second-hand) & 51 per
+cent & Financial institutions without visibility. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{evidencebox}{Evidence note}
+The Entrust and Ponemon 2026 figures are primary: the report was published
+on 27 January 2026 with 4,149 respondents. The Keyfactor and DigiCert
+percentages reached this book through secondary reporting and have not been
+verified against the original studies. They are given here because the
+direction of travel is consistent across all three, not because they are
+equally reliable. If you are going to put one of them in a board paper, use
+the Entrust figure, which you can cite.
+\end{evidencebox}
+
+\begin{contextbox}{Context note}
+The number that should worry a board is not the 43 per cent with full
+visibility. It is the 38 per cent preparing, \emph{down} from 41 per cent
+the year before. Between 2025 and 2026 the proportion of organisations
+preparing for post-quantum migration fell. Whatever else is true, the
+direction of the industry on this specific work is wrong, and an
+organisation that is ahead of that curve has a case to make to its board.
+\end{contextbox}
+
+\section{The method}
+
+Discovery is built inside-out, in five layers. Each layer is a different
+kind of evidence, and the layers that come last are the ones that hold the
+facts nobody else has.
+
+\begin{table}[htbp]
+\centering
+\caption{The five layers of a cryptographic inventory, in the order they
+should be built.\label{tab:discovery-layers}}
+\small
+\begin{tabularx}{\textwidth}{L{0.22\textwidth} L{0.24\textwidth} X}
+\toprule
+Layer & Where the evidence is & What it finds that the others miss \\ \midrule
+Data lifetime & The business, not the estate & Which systems matter. This
+is the prioritisation, and it is the first thing to write, not the last. \\
+Certificates & Certificate transparency logs, the certificate management
+platform & The public-facing estate, cheaply, because the data already
+exists. \\
+Code & Your own repositories and dependency manifests & Hardcoded algorithm
+identifiers, pinned library versions, the cryptography nobody owns. \\
+Platform & Cloud key management APIs, HSMs, appliances & The keys you
+cannot rotate quickly, which are the ones that set the schedule. \\
+Operational & The devices you cannot rebuild & Firmware you will have to
+replace, with a supplier date attached. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{trapbox}{Trap: the coverage number that means nothing}
+The most dangerous artefact in this whole exercise is a high coverage
+number computed over an incomplete list. A report saying \emph{``97 per
+cent of our estate is inventoried''} is exactly as reassuring whether the
+remaining three per cent is three web servers or three hundred embedded
+controllers in a factory.
+
+\textbf{So measure coverage against what you know about, and say so.} The
+coverage number is only meaningful alongside the denominator. \emph{``Of the
+2,050 systems in the configuration management database, 1,900 are
+inventoried''} is a real statement. \emph{``97 per cent''} is not, because
+nobody can say what the other three per cent is made of.
+
+\textbf{And never let the number reach the board on its own.} The board
+brief in Chapter 27 puts the number in a sentence with a denominator and a
+date, because a percentage without a denominator is a rounding error
+presented as a fact.
+\end{trapbox}
+
+\section{The steps}
+
+\begin{enumerate}
+\item \textbf{Write down the data lifetime, per system.} One table. A
+workshop. The column is \emph{``must stay secret until''}, and the value is
+a date. The outcome is a prioritisation that nobody can argue with,
+because the dates come from law, from contracts and from the business.
+
+\item \textbf{Find the certificates you already know about.} Certificate
+transparency logs are public; your certificate management platform knows
+the rest. This is the cheapest layer, because the data already exists.
+
+\item \textbf{Find the endpoints you already know about.} One pass over
+your host list with a forced handshake, recording the signature algorithm,
+the public key algorithm and the negotiated group. Three facts per endpoint.
+
+\item \textbf{Find the cryptography in the code.} A regular expression over
+your own repositories for algorithm names and key sizes. You are not
+migrating these now. You are counting them, because the count is the
+argument for agility.
+
+\item \textbf{Find the cryptography in the platform.} The key management
+systems, the hardware security modules and the appliances. Record the key
+management system, the algorithm, the key size and the key identifier.
+
+\item \textbf{Find the cryptography in the dependencies.} The library
+manifests. The least visible cryptography is usually the oldest, and it is
+usually a pinned version.
+
+\item \textbf{Find the cryptography in the operational estate.} Ask each
+supplier in writing, and require a date in the answer: does this device
+support post-quantum key agreement, and if not, when and for how long is
+the current configuration supported? A supplier answer without a date is
+not an answer.
+
+\item \textbf{Assemble the table, with a confidence column.} The
+confidence column is the one people leave out and the one that makes the
+document useful. Where you are guessing, say so, and the guessing becomes
+a work item rather than a hidden assumption.
+
+\item \textbf{Make it regenerate.} Put the generation in your pipeline and
+fail the build when the table has drifted more than a month from the
+estate. This turns a project into a process, and a process is what the
+second migration will need.
+\end{enumerate}
+
+\begin{measurebox}{Measurement}
+Three numbers, and these are the three that go to the board: \textbf{coverage}
+(the percentage of inventoried systems with a named owner, with the
+denominator stated), \textbf{quantum-vulnerable exposure} (the percentage
+of systems whose protection outlives the algorithm, every one of which
+must have a date and a plan), and \textbf{confidence} (the percentage of
+entries marked High). The gap between High and Medium is your next work
+queue, and it is the queue that shrinks the risk fastest.
+\end{measurebox}
+
+\begin{keytakeaways}
+\item Discovery, not algorithm selection, is the rate-limiting step. Every
+authority says the same thing in the same order.
+\item Write the data lifetime down first. It is the prioritisation, and it
+is the only part of the exercise that does not require a tool.
+\item Build inside-out: code, databases, cloud APIs, key management, then
+the network scan. A scan is one input, not the inventory.
+\item Crypto agility is the property and the inventory is the
+prerequisite. Inverting that is the commonest error in the market.
+\item The industry is going backwards: 38 per cent preparing, down from 41.
+Being ahead of that curve is an argument you can make to a board.
+\end{keytakeaways}
+
+\newpage

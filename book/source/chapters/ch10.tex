@@ -1,0 +1,276 @@
+\chapter{Cloudflare and the Edge: What It Measures, and How to Measure Your Own}
+\label{ch:cloudflare-edge}
+
+Cloudflare runs the only large, public, continuously updated measurement of
+post-quantum adoption on the internet. It also lets you run the same
+measurement on your own property, one property at a time, which is the
+single most useful capability in this book.
+
+\begin{scopebox}{Scope}
+This chapter is about the managed edge as Cloudflare implements it: what is
+already switched on, the two numbers that describe the state of the
+migration, and the per-property measurement Cloudflare exposes to every
+customer. It does not cover Akamai, Fastly and the rest of the CDN tier,
+which is Chapter 11; the appliances in your own rack, which is Chapter 12;
+or the origin application stacks, which are Part III. Certificates are
+Chapter 13.
+\end{scopebox}
+
+\section{What is already switched on}
+
+Cloudflare enables hybrid post-quantum key agreement on all domains served
+through its network. No configuration. No option. No extra cost. Hybrid
+means the connection is protected by the old mathematics and the new
+mathematics at the same time, so the link survives if either half turns
+out to be flawed.
+
+Cloudflare Tunnel has supported post-quantum encryption for several years
+and has been free for all customers since 2023. If you terminate your
+traffic at Tunnel, the edge work is already finished.
+
+In Zero Trust, over 35\% of non-bot HTTPS traffic touching Cloudflare is
+post-quantum secure.
+
+So there is nothing to switch on at the Cloudflare edge. That is the point.
+The edge phase of a migration, which is where most organisations start,
+takes days here. The work is in the hops behind it.
+
+\section{The two numbers, and what each one actually measures}
+
+The \idx{origin server} is the real web server behind a CDN or load
+balancer. It is where the data lives. It is also where the public record
+shows the migration has barely started.
+
+Cloudflare publishes two headline numbers, and they are about different
+things. Confusing them is the most common error in this part of the
+subject, and it produces the wrong plan: a plan that believes the edge
+work finished the job.
+
+\begin{table}[htbp]
+\centering
+\caption{The two Cloudflare measurements, and what each one counts. The
+left column is what people quote. The right column is why the two figures
+point in opposite directions.\label{tab:cf-numbers}}
+\small
+\begin{tabularx}{\textwidth}{L{0.26\textwidth} L{0.16\textwidth} X}
+\toprule
+Measure & Value & What it actually counts \\
+\midrule
+Browser-generated traffic protected with hybrid ML-KEM (FIPS 203) & about
+70\% & Traffic from browsers reaching Cloudflare's network. Not traffic to
+your origin, and not authentication. \\
+Origin servers supporting post-quantum key exchange & about 12.8\% to 15\%
+& The real web servers behind the edge, found by Cloudflare's daily
+scanning. \\
+Growth of that origin share & 0.5\% to 12.8\% & The curve since Cloudflare
+began tracking it. It is the schedule for the rest of the migration. \\
+Zero Trust traffic that is post-quantum secure & over 35\% & Non-bot HTTPS
+traffic touching the Zero Trust product. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{evidencebox}{Evidence note}
+These are Cloudflare's own measurements of traffic it terminates, published
+on Cloudflare Radar and in Cloudflare's developer documentation through
+2026. They are measurements of what Cloudflare can see, not of the
+internet. Several versions of each figure circulate with different
+denominators and dates, including 73 per cent of human connections and
+over 65 per cent of human traffic for the first row, and about 15 per cent
+for the second. Quote the measure, not the headline: state which base you
+are citing and the date you are citing it for.
+\end{evidencebox}
+
+The gap between the two rows is the finding. The edge protects the first
+hop. The origin, where the data actually lives, is overwhelmingly still
+classical. A migration that stops at the edge has moved the risk, not
+removed it.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{../figures/fig_edge_two_hops.pdf}{\includegraphics[width=\textwidth]{../figures/fig_edge_two_hops.pdf}}{\fbox{\parbox[c][1.8in][c]{0.94\textwidth}{\centering\color{txtdim}\textit{The two hops behind a Cloudflare property.}\\[4pt]\color{txtdim}\small The browser-to-edge hop is hybrid by default and is protected for about 70 per cent of browser traffic. The edge-to-origin hop is protected for about 13 per cent of origins, and that is the hop where the data lives.}}}
+\caption{The two hops behind a Cloudflare property, and the two numbers that
+describe them. The public measurement covers the first hop; the second hop
+is invisible until you probe it yourself.\label{fig:edge-two-hops}}
+\end{figure}
+
+\section{Measure your own property}
+
+Every Cloudflare customer can see what fraction of traffic to a given zone
+is genuinely hybrid. The mechanism is one field in one dataset.
+
+The dataset is the http\_requests Logpush dataset. The field is
+\fld{ClientTLSKeyExchangeGroup}. It records the negotiated key exchange
+group for each request, so it answers the question that matters: what
+fraction of traffic to this zone is post-quantum, and how that fraction
+moves week by week.
+
+\begin{workedbox}{Worked example: the adoption rate of one zone, and the origin behind it}
+
+\textbf{Step 1. Choose the property.} Take the zone that serves the data
+you must keep secret longest. Write down two names: the public hostname
+the browser connects to, and the origin hostname behind it. One zone is
+enough to start; the method repeats unchanged.
+
+\textbf{Step 2. Switch on Logpush for the http\_requests dataset.} The field
+to find is \fld{ClientTLSKeyExchangeGroup}. Blast radius: Logpush writes
+request metadata to storage you nominate, and it changes no traffic and no
+configuration on the origin. Reversal: delete the Logpush job.
+
+Availability of Logpush depends on the plan, and the public documentation
+for this book does not settle which plans include it. The default is to use
+the Log Explorer query where it is available and the direct probe in Step 5
+where it is not. The probe measures one client rather than a population.
+It is the fallback, not the method.
+
+\textbf{Step 3. Query it.} In Log Explorer, select the field
+\fld{ClientTLSKeyExchangeGroup} for that zone and group by it. The result
+is one row per negotiated group, with a count and a share. One zone, one
+week:
+
+\begin{Verbatim}
+    Group                Requests      Share
+    X25519MLKEM768     8,412,993      71.7%
+    SecP256r1MLKEM768    612,004       5.2%
+    X25519             2,705,559      23.1%
+\end{Verbatim}
+
+\textbf{Step 4. Write down one number.} The hybrid share is the sum of
+every row whose group name contains MLKEM: here 71.7 plus 5.2, so 76.9 per
+cent. The classical share is the rest, 23.1 per cent. Those two numbers
+belong on your migration dashboard. The classical one is the share of
+inbound traffic that somebody recording it today could decrypt later.
+
+\textbf{Step 5. Probe the origin.} The Logpush field measures the
+browser-to-edge hop. It says nothing about the edge-to-origin hop, and that
+is the hop where the data is. Probe the origin directly:
+
+{\footnotesize
+\begin{Verbatim}
+    $ openssl s_client -groups X25519MLKEM768 \
+        -connect origin.example.com:443 </dev/null 2>&1 \
+        | grep 'Negotiated TLS1.3 group'
+    Negotiated TLS1.3 group: X25519
+\end{Verbatim}
+}
+
+The last line is the finding. The edge is hybrid; the origin is classical.
+A working site, a padlock in the browser and a green dashboard all hide
+this, because the browser-to-edge half is doing the hybrid work.
+
+\textbf{Step 6. Fix the origin.} The origin has to accept the hybrid group
+itself. Check the library before you change anything:
+
+{\footnotesize
+\begin{Verbatim}
+    $ openssl version
+    OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4)
+\end{Verbatim}
+}
+
+\begin{trapbox}{The trap: OpenSSL 3.0 refuses the group name}
+If you put X25519MLKEM768 into the configuration while OpenSSL 3.0 is still
+linked, the server will refuse to start, and you will have an outage to
+explain. The same name placed in the Groups line of openssl.cnf instead is
+silently ignored: no error, no warning, and none of the groups you listed
+applied. The version check in Step 6 is what prevents both outcomes.
+\end{trapbox}
+
+With OpenSSL 3.5 or later, the change is two lines in the server block:
+
+\begin{Verbatim}
+    ssl_protocols TLSv1.3;
+    ssl_ecdh_curve X25519MLKEM768:X25519;
+\end{Verbatim}
+
+Keep X25519 second in that list. The classical group stays available for
+clients that cannot do the hybrid one, and the order matters: the hybrid
+group first, the classical fallback second.
+
+\textbf{Step 7. Deal with the certificate on the origin.} A classical
+certificate on the origin means the edge-to-origin hop is classically
+authenticated, whatever the key exchange does. If you run your own internal
+CA, keep it and issue from an authority that supports ML-DSA, or plan to;
+Chapter 13 covers that migration. If you have no internal CA, use Cloudflare
+Origin CA, which comes with your plan and removes the wait for a public
+authority that does not yet issue post-quantum certificates.
+
+\begin{measurebox}{How to prove the origin fix worked}
+Run the Step 5 probe again, from a host outside your network. Success is
+the line
+
+\begin{Verbatim}
+    Negotiated TLS1.3 group: X25519MLKEM768
+\end{Verbatim}
+
+Failure is the same command reporting X25519, which means the origin
+still offered the classical group only. Run the probe on a schedule and
+alert on the classical value: a server restarted onto an older image, or
+whose configuration is replaced by a deployment tool, reverts silently.
+\end{measurebox}
+\end{workedbox}
+
+\section{The trap at the edge: the order of the key shares}
+
+\begin{trapbox}{The retry trap}
+Cloudflare has documented that defaulting post-quantum only through a retry
+added unnecessary latency. The cause is the order of the key shares. Modern
+OpenSSL, BoringSSL and rustls all support X25519MLKEM768, but they send
+the ordinary X25519 share first, so the server has to reject it and retry
+into the hybrid group. Every retry is a round trip, on every connection,
+for the whole life of the service.
+\end{trapbox}
+
+The fix is to configure the hybrid group first, so that it is the first
+share on the wire and no retry is needed. The check is the handshake
+capture: the hybrid group appears as the first key share offered, and it is
+the group agreed. If the capture shows a classical share alone in the first
+flight and a second ClientHello after the server's retry, then the upgrade
+happened by retry and you are paying for it on every connection.
+
+\section{Two dates, unreconciled}
+
+Cloudflare targets 2029 to be fully post-quantum secure across its entire
+product suite. An earlier Cloudflare post, \emph{Project Quantum Leap},
+announced the goal of being fully post-quantum in 2027. The two are not
+reconciled in the public record, and the Quantum Leap post predates the
+December 2026 events.
+
+\begin{evidencebox}{Evidence note}
+Both are Cloudflare's own statements. A vendor that has published two
+different commitments is telling you something about its planning, not
+about your deadline. The default here is to plan to 2029, because it is the
+later commitment and the one the company has repeated most recently, and
+to keep the 2027 claim on file with its date attached.
+\end{evidencebox}
+
+\section{The certificate authority Cloudflare is building}
+
+Cloudflare is building a certificate authority that issues both
+conventional certificates and Merkle Tree Certificates. It uses ACME and a
+fork of Boulder for validation and issuance, plus Azul and the C2SP
+\fld{tlog-mirror} protocol for log mirroring. It combines an established
+root, an ACME-first approach and MTCs in one authority. What that means
+for the certificate wall is Chapter 13.
+
+\begin{keytakeaways}
+\item The edge is already done at Cloudflare: hybrid key agreement on every
+proxied domain, no configuration, and Tunnel free for all customers since
+2023.
+\item About 70 per cent of browser-generated traffic is hybrid; about 13 per
+cent to 15 per cent of origins support post-quantum key exchange. The gap
+between the two is the entire remaining workload.
+\item You can measure your own zone. The field is
+\fld{ClientTLSKeyExchangeGroup} in the http\_requests Logpush dataset,
+queryable in Log Explorer, weekly.
+\item That field measures the browser-to-edge hop only. The edge-to-origin
+hop needs a direct probe: \cmd{openssl s\_client -groups X25519MLKEM768}
+against the origin, expecting \cmd{X25519MLKEM768}.
+\item Configure the hybrid group first. A retry-based upgrade costs a round
+trip on every connection, and the origin needs OpenSSL 3.5 or later: 3.0
+refuses to start, and openssl.cnf ignores the group silently.
+\item Plan to Cloudflare's 2029 target, and keep the earlier 2027 claim on
+file with its date.
+\end{keytakeaways}
+
+\newpage

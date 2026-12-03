@@ -1,0 +1,184 @@
+\chapter{Google Cloud: The Only Published, Dated Roadmap}
+\label{ch:gcp}
+
+Google Cloud is the only major provider in this book with a public roadmap
+that is organised, dated, and broken down by what it is for. It was first
+announced on 25 March 2026 and the dated version was published on 11 August
+2026. For an organisation that has to answer \emph{``when will this be
+available''} to a regulator, that document is worth more than any amount
+of \emph{``coming soon''}.
+
+\begin{scopebox}{Scope}
+This chapter covers Google Cloud's roadmap and its services. It does not
+cover Google Workspace, Android, or Chrome, which matter to you as a
+client of the internet rather than as a user of the cloud.
+\end{scopebox}
+
+\section{The roadmap, in full}
+
+Google's commitment is \textbf{full readiness by 2029}, with work
+continuing into the 2030s to track CNSA 2.0 and NIST IR 8547. The 2029 date
+covers three domains, and the domains are not interchangeable: a
+confidentiality domain, an integrity domain, and a foundations domain.
+
+\begin{table}[htbp]
+\centering
+\caption{The Google Cloud post-quantum roadmap, by domain.\label{tab:gcp-roadmap}}
+\small
+\begin{tabularx}{\textwidth}{L{0.30\textwidth} L{0.15\textwidth} X}
+\toprule
+Domain & Target & Status as published \\ \midrule
+1. Confidentiality and store-now-decrypt-later protection & \textbf{End of
+2027} & ALTS, Google's internal application-layer transport, completed in
+2025. API endpoints and load balancers completed in 2026. \\
+2. Integrity and non-repudiation --- signatures, certificates, identity &
+\textbf{End of 2028} & Certificate authority transition to ML-DSA, with
+SLH-DSA where meaningful. Private CA post-quantum support in 2027, Cloud
+IAM in 2028, broad product certificate rollout in 2027. \\
+3. Cryptographic foundations --- key management, hardware, agility &
+\textbf{End of 2028} & Not further broken down in the published roadmap. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{contextbox}{Context note}
+Read domain 2 carefully. The signature deadline is a year later than the
+confidentiality deadline, and the certificate machinery is the long pole
+inside it: \emph{2027} for private certificate authority support and
+product certificate rollout, \emph{2028} for IAM. If your regulatory
+deadline is 2031 for digital signatures, that is comfortable. If it is
+2030, it is not, and the certificate plan has to start now rather than
+when the roadmap says the feature ships.
+\end{contextbox}
+
+\section{What is already there}
+
+\begin{itemize}
+\item \textbf{Cloud KMS is generally available for ML-KEM, ML-DSA and
+SLH-DSA.} Google Cloud KMS documents ML-KEM-768 directly, and it is the
+only one of the three major hyperscalers documented to expose a key
+encapsulation operation natively in its managed key management service.
+
+\item \textbf{google.com and the googleapis.com endpoints implement}
+NIST-standardised ML-KEM in hybrid mode. You are already talking
+post-quantum key exchange to those APIs today, without having done
+anything.
+
+\item \textbf{Application and proxy load balancers support}
+\fld{X25519MLKEM768} for TLS 1.3. It is opt-in: it is enabled only when
+the SSL policy on the load balancer sets it explicitly. Google documents a
+three-stage rollout --- disabled by default now, then enabled, then
+default --- and you should work through those stages rather than jumping
+to the last.
+\end{itemize}
+
+\begin{trapbox}{Trap: the Google load balancer is frontend only}
+Post-quantum key exchange is enabled by default for client-to-load-balancer
+connections, and is supported only for \emph{frontend} TLS. The traffic
+from the load balancer to your backend is classical, and it will stay
+classical until you deal with it yourself.
+
+This is the same shape as the AWS API Gateway egress in Chapter 6, and it
+is not an oversight. A load balancer terminates the client's connection and
+opens a new one to the backend, and it cannot offer a hybrid group for a
+backend that cannot negotiate one. If your backend is classical, the
+backend leg is classical.
+
+\textbf{Blast radius:} none. It simply means the protection you think you
+have stops at the load balancer, which is a risk-register item rather than
+an outage.
+\end{trapbox}
+
+\section{The Front End, and why it is different}
+
+The \idx{Google Front End} is the outermost hop. It terminates incoming
+HTTP, HTTPS, TCP and TLS, applies distributed denial-of-service
+countermeasures, and routes to Google Cloud services. It is not
+customer-configurable, which means the client-to-Google hop is already
+post-quantum and there is nothing for you to do about it, for good or ill.
+
+This matters for reading the roadmap: a great deal of what Google has
+completed in 2025 and 2026 was at the edge, and the edge was always going to
+be the easy part. The remaining work is in domains 2 and 3, which are your
+certificates and your key management, and neither of those Google can do
+for you.
+
+\begin{workedbox}{Worked example: turning on the hybrid group on a load balancer}
+The setting is an internal HTTPS load balancer in front of a container
+workload, behind an external Application Load Balancer.
+
+\textbf{Step one: find the SSL policy in use.} The policy is the field that
+controls which key-exchange groups the load balancer offers. Find it from
+the backend service, then read it:
+
+\begin{Verbatim}
+gcloud compute ssl-policies describe POLICY_NAME --format=json
+\end{Verbatim}
+
+\textbf{What success looks like:} the policy object, with an
+\fld{enabledFeatures} list.
+
+\textbf{What failure looks like:} a \fld{NotFound} error, which means the
+name is wrong or the policy is in a different project. Use
+\fld{gcloud compute ssl-policies list} to see what exists.
+
+\textbf{Step two: edit the policy to enable post-quantum key exchange.} The
+field is the feature list on the policy. In the console this is the
+security policy's feature list; in the API it is the enabled features
+array on the policy resource. Google ships the post-quantum option in that
+list, and enabling it adds \fld{X25519MLKEM768} to the groups the load
+balancer offers.
+
+\textbf{Stage this rather than jumping.} Google's own documentation
+describes three stages: disabled by default, then enabled, then default.
+Enable it for one backend service, watch the handshake rate, and only then
+extend it. \textbf{Blast radius:} a client that cannot negotiate the
+hybrid group fails rather than downgrades, so the risk is concentrated in
+old clients. \textbf{Reversal:} remove the feature from the policy; the
+change takes effect at the next connection, with no restart.
+
+\textbf{Step three: verify from the outside.} A forced handshake tells you
+what the load balancer actually negotiated:
+
+\begin{Verbatim}
+openssl s_client -groups X25519MLKEM768 -connect lb.example.internal:443
+\end{Verbatim}
+
+\textbf{What success looks like:} \texttt{Negotiated TLS1.3 group: X25519MLKEM768}.
+
+\textbf{What failure looks like:} a classical group, which means the
+feature is not on the policy in use, or the policy in use is not the one the
+backend service references. Both are worth checking, in that order.
+
+\textbf{Step four: check the backend leg separately.} From the load
+balancer's subnet, connect to the backend directly and repeat the test.
+The answer will be classical unless the backend has been migrated too. This
+is the step that distinguishes \emph{``the edge is post-quantum''} from
+\emph{``the connection is post-quantum''}.
+\end{workedbox}
+
+\begin{measurebox}{Measurement}
+Google's load balancer does not publish a per-connection negotiated-group
+field equivalent to Cloudflare's Radar dataset. If you need to prove a
+fraction rather than a single connection, you need your own measurement:
+either a TLS-terminating proxy in front of the backend that logs the
+negotiated group, or a synthetic probe from each region that performs the
+forced handshake on a schedule and records the result. A forced handshake
+on a schedule is the more defensible artefact, because it is reproducible
+and it does not require you to hold traffic.
+\end{measurebox}
+
+\begin{keytakeaways}
+\item Google Cloud is the only major provider with a published, dated,
+domain-structured roadmap. Use it in planning; it is the document to show.
+\item Full readiness by 2029. Confidentiality by end of 2027, signatures and
+identity by end of 2028, foundations by end of 2028.
+\item Cloud KMS is generally available for ML-KEM, ML-DSA and SLH-DSA, and
+exposes a key encapsulation operation natively.
+\item The load balancer's post-quantum key exchange is frontend only. The
+backend leg is classical unless you migrate it.
+\item Work through the three-stage rollout: enable, validate, then default.
+Do not jump to default on a client base you have not measured.
+\end{keytakeaways}
+
+\newpage

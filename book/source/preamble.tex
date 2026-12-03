@@ -1,6 +1,6 @@
 % =====================================================================
-%  The PQC Survival Guide — preamble
-%  Identity, design tokens and page furniture.
+%  The PQC Survival Guide -- preamble
+%  Identity, type system and page furniture.
 %  XeLaTeX. No biblatex, biber, latexmk or tectonic: the reference
 %  list is typeset directly.
 % =====================================================================
@@ -12,43 +12,274 @@
 \newcommand{\bookImprint}{Tico Internet LLC}
 \newcommand{\bookEdition}{2026 First Edition}
 \newcommand{\bookLicense}{Apache License 2.0}
-\newcommand{\bookDOI}{10.5281/zenodo.PENDING}
-\newcommand{\bookFactsDate}{2 December 2026}
+\newcommand{\bookDOI}{10.5281/zenodo.24787405}   % <-- the one field that changes
+\newcommand{\bookFactsDate}{3 December 2026}
 \newcommand{\bookCopyright}{2026}
 
-% ---- Document class and geometry ---------------------------------------
-\documentclass[11pt,twoside,openany]{book}
-
-% ---- Colour engine -----------------------------------------------------
-\definecolor{dbg}{HTML}{0B0E14}         % page background
-\definecolor{panel}{HTML}{161B25}       % card and table tint
-\definecolor{paneledge}{HTML}{2A3340}   % card border, hairlines
-\definecolor{accent}{HTML}{6FD3E7}      % the single accent
-\definecolor{accentdim}{HTML}{3F7F8E}
-\definecolor{txt}{HTML}{E8ECF2}
-\definecolor{txtdim}{HTML}{93A0B0}
-\definecolor{amber}{HTML}{E8A94E}
-
-% ---- Packages -----------------------------------------------------------
-\usepackage{fontspec}
+% =====================================================================
+%  Colour engine -- loaded first, the tokens below need it
 \usepackage[table]{xcolor}
+
+% =====================================================================
+%  DESIGN TOKENS
+%  A dark instrument panel: near-black ground, one cold cyan accent,
+%  amber reserved for traps and warnings. Change a token here and the
+%  whole book follows.
+\definecolor{dbg}{HTML}{0B0E14}        % page background
+\definecolor{panel}{HTML}{161B25}      % card / table tint
+\definecolor{paneledge}{HTML}{2A3340}  % card border, hairlines
+\definecolor{accent}{HTML}{6FD3E7}     % the single accent
+\definecolor{accentdim}{HTML}{3F7F8E}  % accent at low emphasis
+\definecolor{txt}{HTML}{E8ECF2}        % body text
+\definecolor{txtdim}{HTML}{93A0B0}     % secondary text, captions, folios
+\definecolor{gridline}{HTML}{141922}   % background grid
+\definecolor{amber}{HTML}{E8A94E}      % traps and warnings only
+\definecolor{green}{HTML}{7ED9A6}      % success output only
+
+% Type scale (points)
+\newcommand{\szTitle}{17}
+\newcommand{\szSection}{12.4}
+\newcommand{\szSub}{10.6}
+\newcommand{\szBody}{10.2}
+\newcommand{\szCaption}{8.2}
+\newcommand{\szMeta}{7.4}
+
+% ---- Package stack ------------------------------------------------------
+\usepackage{fontspec}
+\usepackage{unicode-math}
+\setmainfont{Outfit}[
+  UprightFont={Outfit Regular}, BoldFont={Outfit Bold},
+  ItalicFont={Outfit Regular}, ItalicFeatures={FakeSlant=0.20},
+  BoldItalicFont={Outfit Bold}, BoldItalicFeatures={FakeSlant=0.20},
+  Ligatures={TeX}]
+\setsansfont{Outfit}[
+  UprightFont={Outfit Regular}, BoldFont={Outfit Bold},
+  ItalicFont={Outfit Regular}, ItalicFeatures={FakeSlant=0.20},
+  BoldItalicFont={Outfit Bold}, BoldItalicFeatures={FakeSlant=0.20},
+  Ligatures={TeX}]
+\setmonofont{DejaVu Sans Mono}[
+  UprightFont={DejaVu Sans Mono}, BoldFont={DejaVu Sans Mono Bold},
+  Ligatures={TeX}]
+\setmathfont{FiraMath-Regular.otf}[
+  Path=/usr/share/texlive/texmf-dist/fonts/opentype/public/firamath/,
+  Extension = .otf, Ligatures = {TeX}, Scale = 1.0,
+  BoldFont = FiraMath-Regular.otf]
+
+\usepackage{textcomp}
 \usepackage{amsmath,bm}
+\usepackage{siunitx}
+\usepackage{ragged2e}
+\usepackage{fvextra}
+\fvset{
+  breaklines=true,
+  breakanywhere=true,
+  breaksymbolleft={},
+  breaksymbolright={},
+  fontsize=\scriptsize,
+  baselinestretch=1.0
+}
+\RecustomVerbatimEnvironment{verbatim}{Verbatim}{
+  breaklines=true,
+  breakanywhere=true,
+  breaksymbolleft={},
+  breaksymbolright={},
+  fontsize=\scriptsize
+}
+\usepackage[protrusion=false]{microtype}
 \usepackage{graphicx}
+\usepackage{tikz}
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{longtable}
 \usepackage{array}
+\usepackage{multirow}
+\usepackage{makecell}
 \usepackage{enumitem}
+\usepackage{float}
 \usepackage{caption}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{pdfpages}
+\usepackage{eso-pic}
+\usepackage{url}
+\urlstyle{tt}
+\usepackage{seqsplit}
+\usepackage{hyperref}
 \usepackage{makeidx}
-\usepackage[hidelinks]{hyperref}
+\usepackage[english]{babel}
 
-% ---- Tables ------------------------------------------------------------
+% ---- Table column types --------------------------------------------------
+%  A wrapped, ragged-right column for tables that must fit the 4.6 inch
+%  measure of the 6 x 9 trim, and a centred one.
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
 \setlength{\tabcolsep}{4pt}
+% ---- Page geometry: 6 x 9 in trim ---------------------------------------
+\usepackage[
+  paperwidth=6in, paperheight=9in,
+  inner=0.80in, outer=0.60in,
+  top=0.82in, bottom=0.78in,
+  headheight=14pt, headsep=16pt,
+  footskip=28pt
+]{geometry}
 
-% ---- Boxes -------------------------------------------------------------
+% ---- Page colour --------------------------------------------------------
+\pagecolor{dbg}
+\color{txt}
+
+% ---- Paragraph and list rhythm ------------------------------------------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt plus 1pt}
+\linespread{1.06}
+\raggedbottom
+\widowpenalty=10000
+\clubpenalty=10000
+\sloppy
+
+\setlist[itemize]{leftmargin=1.15em,itemsep=3.5pt,topsep=4pt,parsep=0pt,
+  label=\textcolor{accent}{\textbullet}}
+\setlist[enumerate]{leftmargin=1.45em,itemsep=3.5pt,topsep=4pt,parsep=0pt,
+  label=\textcolor{accent}{\ttfamily\theenumi.}}
+\renewcommand{\labelitemii}{\textcolor{accent}{\textendash}}
+
+% ---- Background grid for openers ---------------------------------------
+\newcommand{\gridlayer}{%
+  \AddToShipoutPictureBG*{%
+    \AtPageLowerLeft{%
+      \begin{tikzpicture}[x=1in,y=1in]
+        \foreach \yy in {0,0.36,...,9.0}{%
+          \draw[color=gridline,line width=0.3pt] (0,\yy) -- (6,\yy);}
+        \foreach \xx in {0,0.36,...,6.0}{%
+          \draw[color=gridline,line width=0.3pt] (\xx,0) -- (\xx,9);}
+      \end{tikzpicture}}}}
+
+% ---- Headings -----------------------------------------------------------
+\titleformat{\part}[display]
+  {\normalfont\sffamily\bfseries\raggedright\color{txt}\vspace*{1.05in}\gridlayer\thispagestyle{opener}}
+  {\ttfamily\fontsize{9.5}{11}\selectfont\color{accent}\MakeUppercase{Part \thepart}}
+  {9pt}{\fontsize{\szTitle}{20}\selectfont\color{txt}}
+  [\vspace{14pt}\textcolor{accent}{\rule{\textwidth}{1.6pt}}]
+\titlespacing*{\part}{0pt}{0pt}{26pt}
+
+\titleformat{\chapter}[display]
+  {\normalfont\sffamily\bfseries\raggedright\color{txt}\gridlayer\thispagestyle{opener}}
+  {\ttfamily\fontsize{9.5}{11}\selectfont\color{accent}\MakeUppercase{Chapter \thechapter}}
+  {7pt}{\fontsize{\szTitle}{20}\selectfont\color{txt}}
+  [\vspace{10pt}\textcolor{accent}{\rule{\textwidth}{1.6pt}}]
+\titlespacing*{\chapter}{0pt}{-0.10in}{20pt}
+
+\titleformat{\section}
+  {\sffamily\bfseries\color{txt}}
+  {\textcolor{accent}{\ttfamily\large\thesection}}{0.6em}{}
+\titlespacing*{\section}{0pt}{16pt}{7pt}
+
+\titleformat{\subsection}
+  {\sffamily\bfseries\color{txt}}
+  {\textcolor{accent}{\ttfamily\normalsize\thesubsection}}{0.55em}{}
+\titlespacing*{\subsection}{0pt}{12pt}{5pt}
+
+\titleformat{\subsubsection}
+  {\sffamily\bfseries\color{txtdim}}
+  {\textcolor{accentdim}{\ttfamily\small\thesubsubsection}}{0.5em}{}
+\titlespacing*{\subsubsection}{0pt}{10pt}{4pt}
+
+% ---- Contents ------------------------------------------------------------
+\renewcommand{\cftpartfont}{\ttfamily\bfseries\large\color{accent}}
+\renewcommand{\cftchapfont}{\sffamily\bfseries\normalsize\color{txt}}
+\renewcommand{\cftsecfont}{\sffamily\normalsize\color{txtdim}}
+\renewcommand{\cftpartpagefont}{\ttfamily\color{txtdim}}
+\renewcommand{\cftchappagefont}{\ttfamily\color{txtdim}}
+\renewcommand{\cftsecpagefont}{\ttfamily\color{txtdim}}
+\setcounter{tocdepth}{1}
+\renewcommand{\contentsname}{Contents}
+\renewcommand{\partname}{Part}
+\renewcommand{\listfigurename}{Figures}
+\renewcommand{\listtablename}{Tables}
+\renewcommand{\figurename}{Figure}
+\renewcommand{\tablename}{Table}
+
+% ---- Running heads and folios --------------------------------------------
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\renewcommand{\partmark}[1]{\markboth{\MakeUppercase{Part \thepart}}{}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancyhead[LE]{\ttfamily\fontsize{\szMeta}{9}\selectfont\color{txtdim}%
+  \MakeUppercase{\bookTitle}}
+\fancyhead[RO]{\ttfamily\fontsize{\szMeta}{9}\selectfont\color{txtdim}%
+  \MakeUppercase{\leftmark}}
+\fancyfoot[C]{\ttfamily\fontsize{\szMeta}{9}\selectfont\color{txtdim}\thepage}
+\renewcommand{\headrule}{\hbox to\headwidth{%
+  \color{accentdim}\leaders\hrule height 0.35pt\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \renewcommand{\headrulewidth}{0pt}
+  \fancyfoot[C]{\ttfamily\fontsize{\szMeta}{9}\selectfont\color{txtdim}\thepage}}
+
+\fancypagestyle{opener}{%
+  \fancyhf{}
+  \renewcommand{\headrulewidth}{0pt}
+  \fancyfoot[C]{\ttfamily\fontsize{\szMeta}{9}\selectfont\color{txtdim}\thepage}}
+
+% ---- Figure and table captions -------------------------------------------
+\captionsetup{font=footnotesize,labelfont={tt,bf,color=accent},
+  textfont={color=txtdim},labelsep=period,width=0.96\textwidth,
+  justification=justified,singlelinecheck=false,skip=7pt}
+\AtBeginDocument{%
+  \captionsetup[table]{skip=6pt}%
+  \captionsetup[figure]{skip=7pt}}
+
+% ---- Epigraph ------------------------------------------------------------
+\providecommand{\epigraphname}{Epigraph}
+\newenvironment{epigraph}{\begin{quotation}\small\itshape}{\end{quotation}}
+
+% ---- Cards ---------------------------------------------------------------
+%  Six kinds of clarity note, plus the working boxes. A trap is amber
+%  because a trap is the one thing in this book that can break a system.
 \newtcolorbox{takeaway}[1]{enhanced, breakable, colback=panel,
   colframe=paneledge, boxrule=0.5pt, leftrule=2.6pt, arc=0pt, outer arc=0pt,
+  left=10pt, right=9pt, top=8pt, bottom=8pt,
+  fonttitle=\ttfamily\bfseries\fontsize{8.2}{10}\selectfont, coltitle=accent,
+  colbacktitle=panel, coltext=txt, title={#1}, before skip=12pt, after skip=12pt}
+\newtcolorbox{mythbox}[1]{enhanced, breakable, colback=panel,
+  colframe=paneledge, boxrule=0.5pt, leftrule=2.6pt, arc=0pt, outer arc=0pt,
+  left=10pt, right=9pt, top=8pt, bottom=8pt,
+  fonttitle=\ttfamily\bfseries\fontsize{8.2}{10}\selectfont, coltitle=txtdim,
+  colbacktitle=panel, coltext=txt, title={#1}, before skip=12pt, after skip=12pt}
+\newtcolorbox{trapbox}[1]{enhanced, breakable, colback=panel,
+  colframe=amber, boxrule=0.5pt, leftrule=2.6pt, arc=0pt, outer arc=0pt,
+  left=10pt, right=9pt, top=8pt, bottom=8pt,
+  fonttitle=\ttfamily\bfseries\fontsize{8.2}{10}\selectfont, coltitle=amber,
+  colbacktitle=panel, coltext=txt, title={#1}, before skip=12pt, after skip=12pt}
+\newtcolorbox{measurebox}[1]{enhanced, breakable, colback=panel,
+  colframe=accentdim, boxrule=0.5pt, leftrule=2.6pt, arc=0pt, outer arc=0pt,
+  left=10pt, right=9pt, top=8pt, bottom=8pt,
+  fonttitle=\ttfamily\bfseries\fontsize{8.2}{10}\selectfont, coltitle=accent,
+  colbacktitle=panel, coltext=txt, title={#1}, before skip=12pt, after skip=12pt}
+\newtcolorbox{evidencebox}[1]{enhanced, breakable, colback=panel,
+  colframe=paneledge, boxrule=0.5pt, leftrule=1.1pt, arc=0pt, outer arc=0pt,
+  left=10pt, right=9pt, top=8pt, bottom=8pt,
+  fonttitle=\ttfamily\bfseries\fontsize{8.2}{10}\selectfont, coltitle=accentdim,
+  colbacktitle=panel, coltext=txt, title={#1}, before skip=12pt, after skip=12pt}
+\newtcolorbox{scopebox}[1]{enhanced, breakable, colback=panel,
+  colframe=paneledge, boxrule=0.5pt, leftrule=1.1pt, arc=0pt, outer arc=0pt,
+  left=10pt, right=9pt, top=8pt, bottom=8pt,
+  fonttitle=\ttfamily\bfseries\fontsize{8.2}{10}\selectfont, coltitle=txtdim,
+  colbacktitle=panel, coltext=txt, title={#1}, before skip=12pt, after skip=12pt}
+\newtcolorbox{contextbox}[1]{enhanced, breakable, colback=panel,
+  colframe=accentdim, boxrule=0.5pt, leftrule=1.1pt, arc=0pt, outer arc=0pt,
+  left=10pt, right=9pt, top=8pt, bottom=8pt,
+  fonttitle=\ttfamily\bfseries\fontsize{8.2}{10}\selectfont, coltitle=accentdim,
+  colbacktitle=panel, coltext=txt, title={#1}, before skip=12pt, after skip=12pt}
+\newtcolorbox{workedbox}[1]{enhanced, breakable, colback=panel,
+  colframe=accent, boxrule=0.8pt, arc=0pt, outer arc=0pt,
   left=10pt, right=9pt, top=8pt, bottom=8pt,
   fonttitle=\ttfamily\bfseries\fontsize{8.2}{10}\selectfont, coltitle=accent,
   colbacktitle=panel, coltext=txt, title={#1}, before skip=12pt, after skip=12pt}
@@ -56,13 +287,54 @@
 \newenvironment{keytakeaways}{%
   \begin{takeaway}{Key Takeaways}\small\begin{itemize}\setlength{\itemsep}{3pt}\setlength{\topsep}{3pt}\relax
 }{%
-  \end{itemize}\end{takeaway}
+  \end{itemize}\end{takeaway}%
+}
+\newenvironment{commonmyths}{%
+  \begin{mythbox}{Common Myths, Straightened Out}\small\begin{itemize}\setlength{\itemsep}{3pt}\setlength{\topsep}{3pt}\relax
+}{%
+  \end{itemize}\end{mythbox}%
 }
 
-% ---- Index -------------------------------------------------------------
+% ---- Glossary list ------------------------------------------------------
+%  A hanging-indent list: the term sits in the margin, the definition runs
+%  on. Used by the generated glossary chapter.
+\newenvironment{glossarylist}{\begin{list}{}{\setlength{\leftmargin}{1.5em}\setlength{\itemindent}{-1.5em}\setlength{\itemsep}{4pt}\setlength{\parsep}{0pt}\setlength{\topsep}{6pt}}}{\end{list}}
+% ---- Inline helpers ------------------------------------------------------
+\newcommand{\cmd}[1]{\textcolor{accent}{\texttt{\small #1}}}
+\newcommand{\fld}[1]{\textcolor{accent}{\texttt{\small #1}}}
+\newcommand{\ok}{\textcolor{green}{\textbf{OK}}}
+\newcommand{\no}{\textcolor{amber}{\textbf{NO}}}
+
+% ---- Math conveniences --------------------------------------------------
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\pp}{\partial}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\bytes}{\ensuremath{\mathrm{bytes}}}
+\newcommand{\ms}{\ensuremath{\mathrm{ms}}}
+
+% ---- Cross-reference helpers --------------------------------------------
+\newcommand{\figref}[1]{Fig.~\ref{#1}}
+\newcommand{\tabref}[1]{Table~\ref{#1}}
+\newcommand{\chref}[1]{Chapter~\ref{#1}}
+
+% ---- Hyperref setup -----------------------------------------------------
+\hypersetup{
+  pdftitle={The PQC Survival Guide: A practical, provider-specific, region-aware guide to migrating an enterprise from classical to post-quantum cryptography},
+  pdfauthor={Gerald Enrique Nelson Mc Kenzie},
+  pdfsubject={Enterprise post-quantum cryptography migration: standards, cloud and edge provider capability, cryptographic inventory and CBOM, sequencing, regional regulatory drivers, and worked procedures for web, container, multi-cloud, branch and embedded estates},
+  pdfkeywords={post-quantum cryptography, PQC, ML-KEM, ML-DSA, SLH-DSA, FIPS 203, FIPS 204, FIPS 205, hybrid TLS 1.3, cryptography bill of materials, CBOM, NIST IR 8547, CNSA 2.0, Executive Order 14412, AWS, Azure, Google Cloud, Oracle Cloud, Cloudflare, Let's Encrypt, Merkle tree certificates, crypto agility, harvest now decrypt later},
+  pdfcreator={Tico Internet LLC},
+  colorlinks=true,
+  linkcolor=accent, citecolor=accent, urlcolor=accent,
+  bookmarksnumbered=true, bookmarksopen=true
+}
+
+% ---- Index ---------------------------------------------------------------
 \makeindex
 \newcommand{\idx}[1]{\index{#1}}
 
-% ---- Build-time generated values ----------------------------------------
+% ---- Build-time generated values -----------------------------------------
 \IfFileExists{generated.tex}{\input{generated.tex}}{%
   \providecommand{\bookPages}{--}\providecommand{\bookWords}{--}}

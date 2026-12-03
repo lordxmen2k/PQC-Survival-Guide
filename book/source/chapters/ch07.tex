@@ -1,0 +1,194 @@
+\chapter{Microsoft and Azure: The Feature That Ships Switched Off}
+\label{ch:azure}
+
+Microsoft has the most aggressive post-quantum timeline of any vendor in
+this book, and also the most awkward default. Hybrid post-quantum key
+exchange in the Windows TLS stack went generally available in July 2026,
+and it ships disabled. That single fact defines this chapter: the
+capability is not the hard part on Azure, and getting it switched on is.
+
+\begin{scopebox}{Scope}
+This chapter covers Microsoft and Azure: the SymCrypt library, the Windows
+and .NET stacks, the Azure edge and application services, Key Vault, and
+Active Directory Certificate Services. It does not cover the Windows
+desktop update process in general, or Intune, or Defender.
+\end{scopebox}
+
+\section{What sits at the bottom}
+
+\idx{SymCrypt} is Microsoft's cryptographic library, and it is the
+foundation of everything below. Its post-quantum contents, as of 2026:
+ML-KEM-512, ML-KEM-768 and ML-KEM-1024, all generally available under
+FIPS 203. ML-DSA-44, ML-DSA-65 and ML-DSA-87, all generally available
+under FIPS 204. XMSS under SP 800-208, generally available. ML-DSA support
+was added to SymCrypt in May 2025.
+
+Above that library sit three layers that matter separately, because they
+have separate dates and separate failure modes: the Windows cryptography
+APIs, the .NET runtime, and the Azure services.
+
+\section{The timeline}
+
+\begin{table}[htbp]
+\centering
+\caption{The Microsoft post-quantum timeline. Every date here is a shipped
+date, not a target.\label{tab:azure-timeline}}
+\small
+\begin{tabularx}{\textwidth}{L{0.19\textwidth} X}
+\toprule
+Date & What shipped \\ \midrule
+May 2025 & ML-DSA added to SymCrypt. \\
+November 2025 & ML-KEM and ML-DSA generally available in the Windows
+cryptography APIs (CNG and SymCrypt) on Windows 11 24H2 and 25H2, and
+Windows Server 2025. Also in \fld{.NET 10}. \\
+May 2026 & KB5087539: Active Directory Certificate Services on Windows
+Server 2025 gains support for issuing ML-DSA certificates. The enterprise
+certificate authority can now issue post-quantum certificates. \\
+30 June 2026 & Microsoft accelerates its Quantum Safe Program timeline
+from 2033 to 2029. \\
+July 2026 & KB5089573 for Windows 11 24H2 and 25H2, KB5099536 for
+Windows Server 2025: hybrid post-quantum key exchange in the Windows TLS
+stack (Schannel) goes generally available. \textbf{The three hybrid groups
+ship disabled by default.} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{trapbox}{Trap: the feature that is off}
+Because the hybrid key-exchange groups in Schannel ship disabled by default,
+a Windows Server 2025 estate that has been fully patched is still making
+classical handshakes. The upgrade, the patch level and the configuration
+are three separate things, and only the first two happen automatically.
+
+\textbf{Blast radius if you get it wrong:} an enabled group that some
+older client cannot negotiate causes a handshake failure, not a downgrade.
+Enable the groups on a pilot group of servers first, and verify with a
+client that offers the hybrid group before you roll it everywhere.
+\end{trapbox}
+
+\section{The service table}
+
+\begin{table}[htbp]
+\centering
+\caption{The Azure and Windows services, with the caveats that decide which
+one you can actually use.\label{tab:azure-services}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.25\textwidth} L{0.19\textwidth} X}
+\toprule
+Service & Status & Caveat \\ \midrule
+Schannel (Windows TLS) & Hybrid key exchange general availability, July 2026 &
+\textbf{Disabled by default}; enable via Group Policy, MDM or the TLS
+PowerShell cmdlets \\
+ASP.NET and Kestrel & Hybrid TLS 1.3 GA on Windows Server 2025 & None \\
+\fld{.NET 10} HttpClient & Supports hybrid on Windows Server 2025, or on
+Linux with SymCrypt-OpenSSL 1.9.0 or later & Linux depends on the OpenSSL
+build, not on .NET \\
+Azure Application Gateway & X25519MLKEM768 since 2025 & Requires the
+\fld{TlsPolicy-PQC-Preview} policy \\
+Azure Front Door & Hybrid TLS 1.3, documented November 2026 & The global
+edge: TLS termination, web application firewall, DDoS protection and
+acceleration \\
+Azure Key Vault & Rolling out through 2026--2027 via SymCrypt & ML-KEM and
+ML-DSA key types available in \textbf{some tier and region combinations}
+only; \textbf{Managed HSM does not natively support post-quantum key types};
+those operations require external HSMs through the bring-your-own-key path;
+AES key wrapping resistant to post-quantum attack in public preview for the
+Premium tier \\
+Azure SQL and SQL Server & \textbf{No post-quantum at the endpoint} &
+SymCrypt has it; Schannel does not. Anything terminating inside Azure SQL
+needs a gateway or an application-layer fix \\
+AD CS on Windows Server 2025 & ML-DSA certificate issuance, KB5087539, May
+2026 & Requires the update and a certificate template configured for the
+algorithm \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Front Door against Application Gateway}
+
+These two are configured independently and they are not interchangeable, so
+a reader who knows only one of them will get the wrong answer.
+
+\textbf{Azure Front Door} is the global edge. It is a content delivery
+network, a global load balancer, a TLS terminator, a web application
+firewall and an accelerator, all in one service, and it is the service
+that faces the internet.
+
+\textbf{Azure Application Gateway} is regional. It balances traffic across
+virtual machines, containers and other resources within a single scale
+unit, and it sits between the global edge and your workload.
+
+A regulated multi-region organisation has both. The Front Door leg is the
+one that faces clients and the one where the hybrid groups are configured
+in a front-end policy. The Application Gateway leg is the one that faces
+your own services. Chapter 18 runs both.
+
+\begin{workedbox}{Worked example: enabling the hybrid groups on a Windows Server}
+The setting is a Windows Server 2025 web front end behind Azure Front Door.
+The goal is to prove that the server, not just the edge, will negotiate a
+hybrid group.
+
+\textbf{Step one: confirm the baseline is classical.} From a machine that
+can reach the origin, force the hybrid group and watch it fail:
+
+\begin{Verbatim}
+openssl s_client -groups X25519MLKEM768 -connect origin.internal:443
+\end{Verbatim}
+
+\textbf{What success looks like:} a line reading
+\texttt{Negotiated TLS1.3 group: X25519MLKEM768}.
+
+\textbf{What failure looks like:} an alert, or the connection falling back
+to a classical group. Either outcome means the server is not yet offering
+the hybrid group, which is expected before the policy is applied.
+
+\textbf{Step two: enable the three groups.} The three groups are
+\fld{X25519MLKEM768}, \fld{SecP256r1MLKEM768} and
+\fld{SecP384r1MLKEM1024}. They are configured in the TLS 1.3 client and
+server settings, and they are delivered by Group Policy, by mobile device
+management, or by the TLS PowerShell cmdlets. The three supported delivery
+mechanisms are equivalent; what matters is that all three groups are
+enabled in both the client and the server settings, and that the policy
+reaches the machine.
+
+\textbf{Blast radius:} a group that a client cannot negotiate fails the
+handshake. Do this on one server, then verify, then widen. \textbf{Reversal:}
+disable the same three entries and reapply the policy. The change is a
+policy application, so the reversal is one policy application.
+
+\textbf{Step three: prove it.} Repeat the command from step one. The
+output must now read \texttt{Negotiated TLS1.3 group: X25519MLKEM768}.
+
+\textbf{Step four: prove it from the internet, not from the inside.} The
+Front Door leg terminates the client connection, so the client will see a
+hybrid group whether or not the origin does. The only way to test the
+origin is from inside, or by looking at the origin's own logs.
+\end{workedbox}
+
+\begin{contextbox}{Context note}
+The Azure SQL row in Table~\ref{tab:azure-services} is the one that will
+cost a regulated institution a quarter of planning. SymCrypt having
+post-quantum support does not help if the endpoint terminates with
+Schannel, and the answer is not a patch but a gateway or an
+application-layer change. Any architecture that has a managed database
+terminating TLS on your behalf has this problem, on every cloud, and it is
+worth finding out now rather than in 2029.
+\end{contextbox}
+
+\begin{keytakeaways}
+\item The capability is not the problem on Azure. The default is: hybrid
+key exchange in Schannel ships disabled, and a patched estate is still
+classical until somebody turns it on.
+\item Three groups, one job: enable \fld{X25519MLKEM768},
+\fld{SecP256r1MLKEM768} and \fld{SecP384r1MLKEM1024} in both the client
+and server settings, and verify with a forced handshake.
+\item AD CS can issue ML-DSA certificates from KB5087539. That is the
+enterprise certificate authority story, and it is the reason a Windows
+estate can migrate its internal PKI without buying anything.
+\item Key Vault's post-quantum key types are not available in every tier
+and region, and Managed HSM does not support them natively. Plan the tier
+and region before you plan the migration.
+\item Azure SQL has no post-quantum at the endpoint. Find out now.
+\end{keytakeaways}
+
+\newpage

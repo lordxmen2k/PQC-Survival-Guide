@@ -1,0 +1,408 @@
+\chapter{One Web Server, One Domain}
+\label{ch:single-host}
+
+This is the whole procedure for one web server behind one domain: turning
+on post-quantum key agreement on an nginx server, proving that it is on,
+and undoing it if it is not.
+
+\begin{scopebox}{Scope}
+This chapter covers a single Linux virtual machine running nginx, serving
+one domain, with a certificate from a public certificate authority. It does
+not cover the certificate itself, which is still classical and stays that
+way until a public authority can issue a post-quantum one. It does not
+cover the connection between a content delivery network and your origin,
+which is a separate configuration. It does not cover data at rest, or
+cryptography inside your own application code, and it does not cover
+multi-host fleets, which need telemetry rather than a single command.
+\end{scopebox}
+
+\section{The change, in plain words}
+
+When a browser opens a connection to your server, the two ends first agree
+a secret key. Everything after that point is encrypted with a symmetric
+key, which no quantum computer breaks. The agreement is the part that needs
+changing.
+
+The agreement you have today uses elliptic-curve Diffie-Hellman over the
+X25519 curve. A large enough quantum computer breaks that mathematics
+outright, using Shor's algorithm, and recovers the secret from a recorded
+\idx{TLS handshake}. The attacker does not need to break the traffic afterwards. They
+record the handshake now and decrypt the traffic later. That is the
+harvest-now-decrypt-later problem, and it is why the handshake is what you
+change and not the data.
+
+There is a replacement for the mathematics: ML-KEM, published by NIST as
+FIPS 203. You do not deploy it on its own. You run it alongside the old
+one \textemdash{} \idx{hybrid cryptography} \textemdash{} so that the
+connection survives if either one turns out to be flawed. The pair is
+negotiated as a named group (\idx{key exchange group}), and the one you
+want is \idx{X25519MLKEM768}:
+X25519 and ML-KEM-768 together.
+
+\idx{RFC 10024}, published in August 2026, standardises three such groups
+for TLS 1.3: X25519MLKEM768, SecP256r1MLKEM768 and SecP384r1MLKEM1024.
+Browsers already offer them. Chrome and Edge do so from version 131, and
+Firefox and Safari do the same. Your server is the side that cannot answer
+yet.
+
+Two things this change does not do, and both matter.
+
+It protects the channel. It says nothing about who is on the other end of
+the channel. That is the job of the \idx{certificate}, and a certificate
+signed with RSA or ECDSA is still classical. An attacker who breaks your
+certificate algorithm can impersonate your site even against a perfect key
+exchange. Key agreement and authentication are separate problems with
+separate timetables, and this chapter does the first one only.
+
+It protects the connection to your server. It does not protect the
+connections your server makes: to the database, to the queue, to the
+payment API. Every one of those is still classical after this change.
+
+\begin{evidencebox}{Evidence note}
+Cloudflare's measurement, published in 2026, puts about 70\% of
+browser-generated traffic arriving at its network already negotiating a
+hybrid post-quantum group, and about 13\% of origin servers supporting
+post-quantum key exchange. Both figures are measurements of
+Cloudflare-visible traffic, not of the internet as a whole, and neither
+says anything about authentication. Read them as the shape of the problem:
+a managed edge is done, an origin is not.
+\end{evidencebox}
+
+\section{Worked example: one Ubuntu VM, one domain, one afternoon}
+
+\begin{workedbox}{Worked example: one Ubuntu VM, one domain, one afternoon}
+
+The starting position is one Ubuntu virtual machine, nginx as the only
+web server, one domain, a valid certificate from a public authority, and
+an administrator who has never heard of post-quantum cryptography. This
+is the artefact taken all the way through.
+
+\textbf{The state before the change.}
+
+\begin{Verbatim}
+$ nginx -V 2>&1 | grep -i openssl
+configure arguments: --with-http_ssl_module ...
+    --with-openssl=/usr
+
+$ openssl version
+OpenSSL 3.0.16 11 Feb 2025 (Library: OpenSSL 3.0.16)
+
+$ grep -rn 'ssl\_ecdh\_curve\|ssl_protocols' /etc/nginx/
+/etc/nginx/sites-available/default:
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+$ openssl s_client -connect example.test:443 </dev/null \
+    2>/dev/null | grep 'Negotiated TLS1.3 group'
+Negotiated TLS1.3 group: X25519
+\end{Verbatim}
+
+That last line is the entire finding. X25519 is classical. The site is
+negotiating a key exchange that a future quantum computer could break.
+Everything below is the repair.
+
+\textbf{Step one: the library is too old.} OpenSSL 3.0.16 does not know
+the group name X25519MLKEM768 at all. Stop and upgrade.
+
+\textbf{Step two: upgrade the library.}
+
+\begin{Verbatim}
+$ sudo apt-get update
+$ sudo apt-get install --only-upgrade libssl-dev openssl
+$ openssl version
+OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4)
+\end{Verbatim}
+
+\textbf{Step three: rebuild nginx against it.} The group is a property of
+the library nginx is linked against, not of a configuration file. A
+rebuilt binary is required. The nginx output below is shortened; in full
+it names the configuration file it tested.
+
+\begin{Verbatim}
+$ sudo apt-get install --only-upgrade nginx
+$ nginx -V 2>&1 | grep -i openssl
+configure arguments: --with-http_ssl_module
+    --with-openssl=/usr
+
+$ nginx -t
+nginx: the configuration file ... syntax is ok
+\end{Verbatim}
+
+\textbf{Step four: set the group list.} In the server block for the site.
+
+\begin{Verbatim}
+ssl_protocols TLSv1.3;
+ssl\_ecdh\_curve X25519MLKEM768:X25519;
+\end{Verbatim}
+
+\textbf{Step five: test and reload.}
+
+\begin{Verbatim}
+$ sudo nginx -t
+nginx: the configuration file ... syntax is ok
+$ sudo systemctl reload nginx
+$ systemctl is-active nginx
+active
+\end{Verbatim}
+
+\textbf{Step six: prove it.}
+
+\begin{Verbatim}
+$ openssl s_client -groups X25519MLKEM768 \
+    -connect example.test:443 </dev/null 2>/dev/null \
+    | grep 'Negotiated TLS1.3 group'
+Negotiated TLS1.3 group: X25519MLKEM768
+
+$ openssl s_client -connect example.test:443 </dev/null \
+    2>/dev/null | grep 'Negotiated TLS1.3 group'
+Negotiated TLS1.3 group: X25519MLKEM768
+\end{Verbatim}
+
+The second command has no \texttt{-groups} flag, which is how a real
+browser connects. The result is the same, because OpenSSL 3.5 puts the
+hybrid group first in its default list. That is what makes the change
+invisible to your users.
+
+\textbf{Step seven: see the four groups your library offers.}
+
+\begin{Verbatim}
+$ openssl list -tls1_3 -tls-groups | grep MLKEM
+X25519MLKEM768    X25519 + ML-KEM-768
+SecP256r1MLKEM768  SecP256r1 + ML-KEM-768
+SecP384r1MLKEM1024 SecP384r1 + ML-KEM-1024
+X448MLKEM1024     X448 + ML-KEM-1024
+\end{Verbatim}
+
+\textbf{Step eight: look at the certificate, and write down what you
+find.}
+
+\begin{Verbatim}
+$ openssl s_client -connect example.test:443 </dev/null \
+    2>/dev/null | openssl x509 -noout -text \
+    | grep -E 'Signature Algorithm|Public Key'
+Signature Algorithm: sha256WithRSAEncryption
+Public Key Algorithm: rsaEncryption
+\end{Verbatim}
+
+The certificate is still RSA. That is expected, and it is the point at
+which most people stop thinking. You now have post-quantum key agreement
+protecting the channel and classical authentication protecting the
+identity. The second half of the problem is the certificate chain, and it
+is a different chapter.
+
+\textbf{The verification to put into monitoring.}
+
+\begin{Verbatim}
+$ openssl s_client -connect example.test:443 </dev/null \
+    2>/dev/null | grep -q 'X25519MLKEM768' \
+    && echo 'hybrid confirmed'
+hybrid confirmed
+\end{Verbatim}
+
+Run it from a second host, on a schedule. A server restarted onto an
+older image, or whose configuration is replaced by a deployment tool,
+silently reverts to X25519, and nothing on the server will tell you.
+
+\end{workedbox}
+
+\section{The four groups, and the one to use}
+
+\begin{table}[htbp]
+\centering
+\caption{The four hybrid groups OpenSSL 3.5 ships, and the status of each
+in the standard. The first row is the one to deploy; the rest are for
+specific constraints, not preferences.\label{tab:ch16-groups}}
+\small
+\begin{tabularx}{\textwidth}{L{0.28\textwidth} L{0.24\textwidth} X}
+\toprule
+Group & Combines & Status \\
+\midrule
+X25519MLKEM768 & X25519 with ML-KEM-768 & In RFC 10024 (August 2026).
+OpenSSL 3.5 default; the group browsers offer first \\
+SecP256r1MLKEM768 & P-256 with ML-KEM-768 & In RFC 10024 (August 2026) \\
+SecP384r1MLKEM1024 & P-384 with ML-KEM-1024 & In RFC 10024 (August 2026) \\
+X448MLKEM1024 & X448 with ML-KEM-1024 & Not in RFC 10024. OpenSSL 3.5
+ships it; use it only if you need X448 for another reason \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{The procedure, step by step}
+
+\begin{enumerate}
+\item \textbf{Find out which TLS library you have.} nginx does not
+implement TLS itself. It uses whatever library it was compiled against,
+and OpenSSL 3.5 is the first release that understands the hybrid groups.
+Run \texttt{nginx -V 2\&1 | grep -i openssl} and \texttt{openssl version}.
+\textbf{Success:} the version string reads 3.5 or later.
+\textbf{Failure:} anything lower, which sends you to step two.
+\textbf{Blast radius:} none. These commands read state.
+\textbf{Reversal:} nothing to reverse.
+
+\item \textbf{Upgrade the library.} Use your distribution's package
+manager. On Debian and Ubuntu, \texttt{apt-get install --only-upgrade
+libssl-dev openssl}. If your distribution ships only OpenSSL 3.0, link
+nginx against a self-built OpenSSL 3.5 in \texttt{/usr/local}.
+\textbf{Success:} \texttt{openssl version} reports 3.5 or later.
+\textbf{Failure:} the package manager reports no candidate, which means
+the distribution has not shipped it and you need the self-build route.
+\textbf{Blast radius:} the TLS library on the host. An older client
+that cannot negotiate the hybrid group still connects, because the
+classical group stays in the list.
+\textbf{Reversal:} reinstall the previous package version and restart
+the service.
+
+\item \textbf{Rebuild nginx against the new library.} This is not
+optional and it is not a configuration change. \textbf{Success:}
+\texttt{nginx -V} shows the same \texttt{--with-openssl} path and
+\texttt{nginx -t} reports the syntax is ok. \textbf{Failure:} the
+version still reads 3.0, which means the rebuild linked against the old
+library.
+\textbf{Blast radius:} the nginx binary.
+\textbf{Reversal:} reinstall the previous package, which restores the
+old binary.
+
+\item \textbf{Read the configuration before you change it.} Run
+\texttt{grep -rn ssl\_ecdh\_curve /etc/nginx/} and \texttt{grep -rn
+ssl\_protocols /etc/nginx/}. If an explicit \texttt{ssl\_ecdh\_curve} line
+exists anywhere that omits the hybrid group, that line wins over the
+default, and your change will appear to do nothing.
+\textbf{Success:} you have both answers written down.
+\textbf{Failure:} a group list elsewhere in the tree without
+X25519MLKEM768 in it.
+\textbf{Blast radius:} none. \textbf{Reversal:} nothing to reverse.
+
+\item \textbf{Turn on TLS 1.3 and name the group.} In the server block,
+set \texttt{ssl\_protocols TLSv1.3;} and
+\texttt{ssl\_ecdh\_curve X25519MLKEM768:X25519;}.
+Post-quantum key exchange requires TLS 1.3; TLS 1.2 has no equivalent,
+so a server still advertising TLS 1.2 only cannot offer it.
+\textbf{Success:} \texttt{nginx -t} reports the syntax is ok.
+\textbf{Failure:} an unknown group name error, which means the linked
+library is older than 3.5.
+\textbf{Blast radius:} one server block, and only after a reload.
+\textbf{Reversal:} remove the \texttt{ssl\_ecdh\_curve} line, run
+\texttt{nginx -t}, reload. Nothing else was changed.
+
+\item \textbf{Reload and prove it.} Run
+\texttt{openssl s\_client -groups X25519MLKEM768 -connect
+yourhost:443}. \textbf{Success:} the output contains
+\texttt{Negotiated TLS1.3 group: X25519MLKEM768}. \textbf{Failure:} the
+output says \texttt{X25519}, which means the group is configured but not
+reached.
+\textbf{Blast radius:} a reload does not drop live connections.
+\textbf{Reversal:} as in step five.
+\end{enumerate}
+
+\begin{trapbox}{Trap: one mistake is loud and one is silent}
+With nginx, naming a group your OpenSSL does not recognise makes the
+server refuse to start. You will notice immediately, and you will have an
+outage to explain.
+
+In an \texttt{openssl.cnf} file, the same mistake is silently ignored. No
+error, no warning, and none of the groups you listed are applied. You
+will believe you are protected and you will not be. That is why the
+version check comes first and the group list second, and why no step in
+this procedure tells you to put the group name in \texttt{openssl.cnf}.
+\end{trapbox}
+
+\begin{contextbox}{Context note: share ordering}
+OpenSSL, BoringSSL and rustls all support the hybrid group, and all send
+the ordinary X25519 share first. If the server has to reject that share
+and retry in the hybrid group, the client pays an extra round trip.
+Putting the hybrid group first in \texttt{ssl\_ecdh\_curve} avoids the
+retry, and costs you nothing.
+\end{contextbox}
+
+\section{What the handshake costs}
+
+The hybrid group is bigger on the wire. The accounting is exact, and it
+is the number to quote when someone asks whether this is affordable.
+
+\begin{table}[htbp]
+\centering
+\caption{Bytes on the wire, classical against hybrid. The figures are the
+ML-KEM-768 parameter set: a 1,184-byte encapsulation key and a 1,088-byte
+ciphertext.\label{tab:ch16-bytes}}
+\small
+\begin{tabularx}{\textwidth}{L{0.34\textwidth} C{0.16\textwidth} X}
+\toprule
+Item & Classical & Hybrid \\
+\midrule
+ClientHello key share & 32 bytes & 1,216 bytes (32 plus 1,184) \\
+ServerHello key share & 32 bytes & 1,120 bytes (32 plus 1,088) \\
+Extra bytes on the wire & --- & about 2.3 KB \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{evidencebox}{Evidence note}
+Chrome's own deployment measured a 4\% increase in TLS handshake latency
+for hybrid negotiation, and DigiCert's assessment is that the impact on
+handshake latency is minimal. The 4\% figure is a measurement of Chrome's
+deployment, not a general result, and it is about the key exchange only.
+A post-quantum certificate chain is a different matter: peer-reviewed
+work on post-quantum certificate chain sizes reports a fivefold to
+twentyfold increase in handshake size, with discrete increases in time to
+first byte once the chain exceeds transport-layer flight limits. You do
+not have that problem yet, because no public authority issues a
+post-quantum certificate.
+\end{evidencebox}
+
+\section{Measuring it, and keeping it measured}
+
+\begin{measurebox}{Measurement}
+For one host, the check is the \texttt{openssl s\_client} command above.
+Put it on a schedule from a second host, not from the server itself, and
+alert on the absence of the string X25519MLKEM768 rather than on a count
+that merely drops.
+
+For a fleet, a single command is not a measurement. You need the field
+your terminator records for the negotiated group: CloudTrail's
+\texttt{tlsDetails.keyExchange} on AWS, load balancer logs on Google
+Cloud, Application Gateway and Front Door access logs on Azure,
+\texttt{ClientTLSKeyExchangeGroup} in Cloudflare's Logpush dataset, and
+load balancer logs on Oracle Cloud. Count the groups, not the
+configuration.
+\end{measurebox}
+
+\begin{contextbox}{Context note: what is still classical here}
+Your certificate. Key agreement is now quantum-resistant; authentication
+is not. If your certificate is signed with RSA or ECDSA, an attacker who
+breaks the certificate algorithm can still impersonate you.
+
+Your \idx{origin server} behind a CDN or load balancer. The connection
+between the edge and this server is a separate configuration, and it is
+usually still classical.
+
+Your application's own cryptography. Data at rest, internal APIs and
+anything hand-rolled in your code are untouched by this change.
+
+Revocation and certificate lifetime. You are about to reissue
+certificates far more often, because the CA/Browser Forum schedule
+already requires it: 200 days from 15 March 2026, 100 days from 15 March
+2027 and 47 days from 15 March 2029.
+\end{contextbox}
+
+\begin{keytakeaways}
+\item The change is one configuration line plus a library upgrade. nginx
+does not implement TLS; it inherits whatever OpenSSL it was linked
+against, and OpenSSL 3.5 is the first release that understands the hybrid
+groups.
+\item Deploy \texttt{ssl\_ecdh\_curve X25519MLKEM768:X25519;} and
+\texttt{ssl\_protocols TLSv1.3;}. Keep the classical group second so
+that clients which cannot do ML-KEM still connect.
+\item Put the group name in the nginx configuration, never in
+\texttt{openssl.cnf}. In a configuration file the mistake is loud; in
+\texttt{openssl.cnf} it is silent, and you will believe you are protected
+and you will not be.
+\item The proof is \texttt{Negotiated TLS1.3 group: X25519MLKEM768}, and
+it must be scheduled from a second host. A redeployed image reverts to
+X25519 silently.
+\item The cost is about 2.3 KB per handshake and a measured 4\% handshake
+latency increase in Chrome's own deployment.
+\item None of this authenticates anything. Your certificate is still
+RSA, your origin-to-edge hop is still classical, and your data at rest is
+untouched. The channel is the whole of what you have fixed.
+\end{keytakeaways}
+
+\newpage

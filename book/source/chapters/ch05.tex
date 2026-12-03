@@ -1,0 +1,315 @@
+\chapter{The Standards, in One Page}
+\label{ch:standards}
+
+Everything else in this book depends on seven documents and four numbers.
+This chapter gives you those documents, what each one does, and what each
+one does not do. If you read nothing else in Part II, read this.
+
+\begin{scopebox}{Scope}
+This chapter is the reference for the standards and the protocol drafts. It
+does not describe how to configure any provider, which is Chapters 6 to 14,
+and it does not describe the mathematics of the new algorithms in full
+detail, only enough of it to make the rest of the book legible.
+\end{scopebox}
+
+\section{The three NIST standards, and the two older ones}
+
+The \idx{post-quantum cryptography} standards that matter are three Federal
+Information Processing Standards published by the US National Institute of
+Standards and Technology, plus two stateful hash-based schemes that predate
+them and are still required for firmware signing.
+
+\begin{table}[htbp]
+\centering
+\caption{The standards that carry the migration. The \emph{job} column is the
+one that matters: knowing whether you need a key-agreement algorithm or a
+signature algorithm tells you which of these you are looking at.\label{tab:standards}}
+\small
+\begin{tabularx}{\textwidth}{L{0.13\textwidth} L{0.19\textwidth} L{0.22\textwidth} X}
+\toprule
+Standard & Name & Job & What it is for \\ \midrule
+FIPS 203 & ML-KEM & Key agreement & Agreeing a shared secret. The successor
+to CRYSTALS-Kyber. This is the algorithm that replaces Diffie-Hellman and
+RSA key transport. \\
+FIPS 204 & ML-DSA & Digital signatures & Proving that a message came from a
+holder of a particular key. The successor to CRYSTALS-Dilithium. This is the
+algorithm that replaces ECDSA and RSA signatures. \\
+FIPS 205 & SLH-DSA & Digital signatures & The same job as ML-DSA, but built
+from hash functions rather than lattices. The successor to SPHINCS+. Used
+where an organisation wants a scheme whose security rests on nothing but
+hashing. \\
+SP 800-208 & LMS and XMSS & Digital signatures & Stateful hash-based
+signatures, standardised earlier. They are small and fast to verify, which
+is why they are the standard choice for firmware signing. \\
+In progress & HQC & Key agreement & The backup key-agreement algorithm.
+NIST selected it for standardisation in 2025 and the draft is underway. It
+exists so that there is a second choice if ML-KEM is ever broken. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Two words in that table carry a lot of weight and are usually used loosely.
+A \idx{key encapsulation mechanism} (KEM) is how two computers agree a
+shared secret without sending a key. A \idx{digital signature} is a
+mathematical proof that a message really was produced by the holder of a
+particular private key. \textbf{If your problem is \emph{key agreement},
+you need ML-KEM. If your problem is \emph{signing}, you need ML-DSA or
+SLH-DSA.} Almost every confusion in this field is a confusion between those
+two jobs.
+
+\begin{contextbox}{Context note}
+\textbf{Key establishment} is the phrase the US government documents use for
+key agreement, and it is worth knowing because it is how every deadline
+document is worded: \emph{``transition to post-quantum cryptography for key
+establishment by 31 December 2030, and for digital signatures by 31 December
+2031''}. Those are two different pieces of work with two different
+difficulty profiles, and they are deliberately dated a year apart.
+\end{contextbox}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig_certsizes.pdf}
+\caption{Key and signature sizes. The ratio column compares each signature with a 64-byte ECDSA P-256 signature.\label{fig:certsizes}}
+\end{figure}
+
+\section{The four numbers}
+
+Migration planning is arithmetic before it is engineering, and the
+arithmetic is byte counts. These are the sizes that decide whether a change
+is easy, difficult, or impossible without a protocol change.
+
+\begin{table}[htbp]
+\centering
+\caption{Key and signature sizes in bytes. The classical columns are the
+algorithms in wide use today.\label{tab:sizes}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.22\textwidth} C{0.12\textwidth} C{0.15\textwidth} C{0.19\textwidth} X}
+\toprule
+Algorithm & Public key & Secret key & Output & Job \\ \midrule
+X25519 & 32 & 32 & 32-byte shared secret & Key agreement, classical \\
+ML-KEM-512 & 800 & 1632 & 768-byte shared secret & Key agreement, PQ \\
+ML-KEM-768 & 1184 & 2400 & 1088-byte ciphertext & Key agreement, PQ \\
+ML-KEM-1024 & 1568 & 3168 & 1568-byte ciphertext & Key agreement, PQ \\
+ECDSA P-256 & 65 & 32 & 64-byte signature & Signature, classical \\
+ML-DSA-44 & 1312 & 2560 & 2420-byte signature & Signature, PQ \\
+ML-DSA-65 & 1952 & 4032 & 3309-byte signature & Signature, PQ \\
+ML-DSA-87 & 2592 & 4896 & 4627-byte signature & Signature, PQ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Three facts follow from that table, and they are the whole of the size
+problem.
+
+\textbf{One: key agreement is nearly free.} A hybrid handshake that carries
+both an X25519 share and an ML-KEM-768 share adds 1,184 bytes to the
+client's first message and 1,088 bytes to the server's reply. That is
+roughly one and a half kilobytes in each direction, against a TLS 1.3
+handshake that is already a couple of kilobytes. It is a nuisance, not a
+crisis, and Chapter 6 shows the measured effect: a four per cent increase in
+Chrome's TLS handshake latency.
+
+\textbf{Two: signatures are not free.} The largest standard ML-DSA
+signature, 4,627 bytes, is 72 times the size of a 64-byte ECDSA P-256
+signature. The smallest, 2,420 bytes, is 38 times. A typical web handshake
+carries five signatures --- the server's certificate, up to three
+intermediates and the root's proof --- plus two key-agreement shares. Put
+those together and the handshake exceeds the 14.5 kilobyte initial
+congestion window that TCP allows before it must wait for an acknowledgement.
+That is why the certificate problem is a different problem from the
+key-exchange problem, and why Chapter 13 is longer than Chapter 6.
+
+\textbf{Three: the classical column does not go away.} AES-256 and SHA-384
+are untouched by any of this. NIST's own position is that the symmetric
+standards are \emph{``significantly less vulnerable to known quantum
+attacks''}. Only the public-key half of the estate is being replaced.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig_handshake.pdf}
+\caption{The handshake grows and the TCP window does not. Hybrid key exchange fits; five post-quantum signatures do not.\label{fig:handshake}}
+\end{figure}
+
+\section{Hybrid: the idea that makes this safe}
+
+\idx{Hybrid cryptography} means running an old algorithm and a new one
+together so that the result is secure if \emph{either} one survives. It is
+not a transitional compromise that gets removed later; for web traffic it
+is the destination.
+
+In TLS 1.3 the client sends a \idx{key share} for each group it supports.
+With a hybrid group, it sends two shares in one flight: the ordinary
+X25519 public value and the ML-KEM-768 public key. The server answers with
+its own X25519 value and its ML-KEM ciphertext. The session key is derived
+from both secrets, so an attacker has to break both to read the traffic.
+
+The hybrid groups that matter are named, and the names are what you put in
+a configuration file:
+
+\begin{table}[htbp]
+\centering
+\caption{The hybrid key-exchange groups, and what each one costs on the wire.}
+\label{tab:hybrid-groups}
+\small
+\begin{tabularx}{\textwidth}{L{0.27\textwidth} L{0.20\textwidth} C{0.16\textwidth} X}
+\toprule
+Group & Classical part & PQ part & Notes \\ \midrule
+X25519MLKEM768 & X25519 & ML-KEM-768 & The deployed default. 1184-byte
+client share, 1088-byte server ciphertext. \\
+SecP256r1MLKEM768 & NIST P-256 & ML-KEM-768 & For clients that must keep
+a NIST curve for policy reasons. \\
+SecP384r1MLKEM1024 & NIST P-384 & ML-KEM-1024 & The strongest of the four, and
+the largest. \\
+X448MLKEM1024 & X448 & ML-KEM-1024 & Rare in practice. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+RFC 10024, published in August 2026, is the Internet Engineering Task Force
+document that standardises hybrid post-quantum key exchange in TLS 1.3.
+It is the document that turns \texttt{X25519MLKEM768} from a vendor
+convention into a standard.
+
+\begin{evidencebox}{Evidence note}
+The number and the substance of RFC 10024 are corroborated by Cloudflare's
+documentation, by OpenSSL-derived vendor sources and by multiple provider
+releases, but the copy published by the RFC Editor was not opened directly
+in the research for this book. Before you cite the document number in an
+audit or a design review, open it at the RFC Editor and confirm it.
+\end{evidencebox}
+
+\section{The mathematics, briefly, from first principles}
+
+You do not need this section to run any procedure in this book. You do need
+it to understand why the July 2026 and November 2026 events happened, and
+why the standards look the way they do.
+
+\subsection{Why the old algorithms are breakable}
+
+Public-key cryptography rests on a one-way function: something that is easy
+to compute in one direction and believed impossible to invert. RSA inverts
+by factoring a large number into two primes. Elliptic-curve cryptography
+inverts by solving a discrete logarithm problem on a curve. Both problems
+are believed hard for a classical computer. Both are known to be easy for a
+large enough quantum computer, because \idx{Shor's algorithm} solves them
+in polynomial time.
+
+\subsection{What a lattice is}
+
+A \idx{lattice} is a grid of points. Take a set of linearly independent
+vectors that span a space, and every integer combination of them is a point
+in the lattice. The two hard problems on lattices are: find the
+\emph{shortest} non-zero vector in a lattice, and solve a noisy linear
+system that was generated from a lattice.
+
+The second one is what the new standards use, and it is called
+\idx{LWE}, the Learning With Errors problem. Here is the whole of it.
+
+Pick a large random matrix $A$ and small random vectors $s$ and $e$. Compute
+
+$$b = As + e \pmod{q}.$$
+
+Publish $A$ and $b$. Keep $s$ secret. Recovering $s$ from $A$ and $b$ is
+believed to be hard, because the small error $e$ is what makes the system
+look random. Notice that the error is what provides the hardness, and that
+a small error means a small key, which is what makes it fast.
+
+\subsection{What Module-LWE adds}
+
+Plain LWE needs a big matrix, and big matrices are slow. \idx{Module-LWE}
+replaces the matrix with a matrix of small polynomials, which lets a
+machine do the arithmetic on a whole polynomial at once. The result is the
+same hardness problem with a much better speed, and it is the problem that
+ML-KEM and ML-DSA are built on.
+
+\subsection{Why this matters to you this year}
+
+The November 2026 result was a quasi-polynomial quantum algorithm for
+Module-LWE. Quasi-polynomial means far faster than the previous exponential
+bound, but still far slower than the polynomial-time algorithms that would
+be needed to break the real key sizes --- Anthropic's own assessment is that
+at real-world key sizes the new method remains \emph{``dramatically
+slower than the methods that already exist''}.
+
+\begin{contextbox}{Context note}
+The July 2026 HAWK result was different in kind. There, the model found a
+structure in a specific lattice --- a non-trivial automorphism --- and turned
+it into a better key-recovery attack than existed. The result was not a new
+asymptotic bound but a concrete loss of security for one scheme, and the
+concrete consequence was that HAWK keys must double in size. That is the
+shape of risk you can actually plan for: not the end of a scheme, but a
+parameter that has to change.
+\end{contextbox}
+
+\section{The drafts that are not yet standards}
+
+This is the part where a migration goes wrong, because a vendor ships a
+feature before the specification that describes it is finished.
+
+\begin{table}[htbp]
+\centering
+\caption{Protocol documents and their standing. A pre-RFC identifier in a
+vendor product is an interoperability hazard, not a defect in your
+configuration.\label{tab:protocol-status}}
+\small
+\begin{tabularx}{\textwidth}{L{0.26\textwidth} L{0.17\textwidth} X}
+\toprule
+Document & Standing & What it does \\ \midrule
+RFC 10024 & Published, August 2026 & Hybrid post-quantum key exchange in
+TLS 1.3. The source of the group names above. \\
+RFC 9370 & Published & Multiple key exchanges in IKEv2, the VPN key
+negotiation. The IPsec path to post-quantum. \\
+\fld{draft-ietf-ipsecme-ikev2-mlkem} & \textbf{Not yet an RFC} & The
+algorithm-specific draft for ML-KEM in IKEv2. Because it is not published,
+current vendor IPsec implementations use \emph{pre-RFC algorithm
+identifiers}. Two vendors can ship the same algorithm and disagree on the
+identifier. Chapter 12 covers this. \\
+\fld{draft-ietf-uta-pqc-app} & Internet-Draft & Quantum-ready usage
+profiles for TLS and DNS, including the size constraints in constrained
+environments. \\
+\fld{draft-li-sidrops-pqrpki} & Internet-Draft & Proposes an \emph{additive}
+post-quantum authentication layer for RPKI, so that every object need not
+be re-signed. \\
+\fld{draft-yoshikawa-sidrops-pqc-rpki} & Internet-Draft, revised 2 November
+2026 & Experiments with post-quantum signature algorithms and analyses RPKI
+migration approaches. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Where the standards are silent, and what to do about it}
+
+Two things in this book have no final standard behind them, and both are
+routed through the same mechanism.
+
+\textbf{Post-quantum certificates in X.509 have no native hybrid support.}
+A certificate has exactly one signature algorithm field. There is no
+defined way to put an ECDSA signature and an ML-DSA signature in the same
+certificate and have the verifier accept either. This is the structural
+reason Merkle Tree Certificates exist, and Chapter 13 is built around it.
+
+\textbf{Routing is the longest-lead protocol.} The PQ authentication layer
+for BGP is at Internet-Draft stage with no IETF standing. There is no
+procedure in this book for migrating a routing trust anchor, because no such
+procedure has been agreed. What there is instead is a default: do not plan
+a routing migration into your critical path, and do not adopt the
+pre-RFC identifiers for anything you will have to interoperate with a
+third party on.
+
+\begin{keytakeaways}
+\item Key agreement needs ML-KEM (FIPS 203). Signing needs ML-DSA (FIPS
+204) or SLH-DSA (FIPS 205). Confusing the two jobs is the most common
+mistake in the field.
+\item Key agreement is nearly free: the hybrid handshake adds about 1.2
+kilobytes in each direction, and Chrome measured a four per cent increase in
+handshake latency.
+\item Signatures are not free. The largest ML-DSA signature is 72 times an
+ECDSA P-256 signature, and five of them will not fit in one TCP window.
+That is the wall.
+\item Hybrid means the connection survives if \emph{either} algorithm
+survives. It is the destination for web traffic, not a temporary measure.
+\item Where a specification is not final, the book names the working group
+and gives a default. It never asks you to guess.
+\end{keytakeaways}
+
+\newpage

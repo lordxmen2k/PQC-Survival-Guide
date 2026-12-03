@@ -1,0 +1,107 @@
+% =====================================================================
+%  Back cover -- The PQC Survival Guide
+%  Typeset standalone at the 6 x 9 in trim, full bleed.
+% =====================================================================
+\documentclass{article}
+\usepackage[paperwidth=6in,paperheight=9in,margin=0pt]{geometry}
+\usepackage{fontspec}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+
+\setmainfont{Outfit}[
+  UprightFont={Outfit Regular}, BoldFont={Outfit Bold},
+  ItalicFont={Outfit Regular}, ItalicFeatures={FakeSlant=0.20},
+  BoldItalicFont={Outfit Bold}, BoldItalicFeatures={FakeSlant=0.20},
+  Ligatures={TeX}]
+\setsansfont{Outfit}[
+  UprightFont={Outfit Regular}, BoldFont={Outfit Bold},
+  ItalicFont={Outfit Regular}, ItalicFeatures={FakeSlant=0.20},
+  BoldItalicFont={Outfit Bold}, BoldItalicFeatures={FakeSlant=0.20},
+  Ligatures={TeX}]
+\setmonofont{DejaVu Sans Mono}[
+  UprightFont={DejaVu Sans Mono}, BoldFont={DejaVu Sans Mono Bold},
+  Ligatures={TeX}]
+
+\definecolor{ink}{HTML}{0B0E14}
+\definecolor{accent}{HTML}{6FD3E7}
+\definecolor{amber}{HTML}{E8A94E}
+\definecolor{txt}{HTML}{E8ECF2}
+\definecolor{dim}{HTML}{93A0B0}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+\begin{tikzpicture}[remember picture,overlay]
+  \node[anchor=south west,inner sep=0] at (current page.south west)
+    {\includegraphics[width=\paperwidth,height=\paperheight]{../figures/cover_back_art.jpg}};
+
+  \node[anchor=south west,inner sep=0,text=accent] at ([xshift=0.55in,yshift=8.34in]current page.south west)
+    {\fontsize{9.2}{11}\selectfont\sffamily\bfseries\addfontfeatures{LetterSpace=12}THE PQC SURVIVAL GUIDE};
+
+  \fill[accent] ([xshift=0.55in,yshift=8.08in]current page.south west)
+         rectangle ([xshift=5.45in,yshift=8.10in]current page.south west);
+
+  \node[anchor=south west,inner sep=0,text=dim] at ([xshift=0.55in,yshift=7.78in]current page.south west)
+    {\fontsize{9.6}{11.6}\selectfont\sffamily Gerald Enrique Nelson Mc Kenzie};
+
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=7.34in]current page.south west)
+    {\fontsize{8.1}{9.6}\selectfont\sffamily On 30 November 2026, four theoretical papers changed the urgency of};
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=7.17in]current page.south west)
+    {\fontsize{8.1}{9.6}\selectfont\sffamily post-quantum cryptography for every organisation that holds long-lived};
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=7.01in]current page.south west)
+    {\fontsize{8.1}{9.6}\selectfont\sffamily sensitive data. On 2 December, three United States government bodies};
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=6.84in]current page.south west)
+    {\fontsize{8.1}{9.6}\selectfont\sffamily published three different positions on the same subject, and eight large};
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=6.68in]current page.south west)
+    {\fontsize{8.1}{9.6}\selectfont\sffamily technology companies asked everyone else to move as soon as possible.};
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=6.34in]current page.south west)
+    {\fontsize{8.1}{9.6}\selectfont\sffamily Nothing you run is broken. Nothing you run is safe to leave for the end};
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=6.18in]current page.south west)
+    {\fontsize{8.1}{9.6}\selectfont\sffamily of the decade. The deadlines are published, and they are the ones you};
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=6.01in]current page.south west)
+    {\fontsize{8.1}{9.6}\selectfont\sffamily should be planning against.};
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=5.68in]current page.south west)
+    {\fontsize{8.1}{9.6}\selectfont\sffamily This book is the working answer. What to inventory, and how. In what};
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=5.51in]current page.south west)
+    {\fontsize{8.1}{9.6}\selectfont\sffamily order to do the work, and why the order buys you time. Which field to};
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=5.35in]current page.south west)
+    {\fontsize{8.1}{9.6}\selectfont\sffamily set on each of the four major clouds, and which one silently stops at};
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=5.18in]current page.south west)
+    {\fontsize{8.1}{9.6}\selectfont\sffamily the edge. What to do about the certificates, which are the wall rather};
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=5.02in]current page.south west)
+    {\fontsize{8.1}{9.6}\selectfont\sffamily than the algorithms. And what to say to your board in the first meeting.};
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=4.68in]current page.south west)
+    {\fontsize{8.1}{9.6}\selectfont\sffamily Twenty-eight chapters, a scenario for every shape of estate, and every};
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=4.52in]current page.south west)
+    {\fontsize{8.1}{9.6}\selectfont\sffamily command shown with what success looks like and what failure looks like.};
+
+  \node[anchor=south west,inner sep=0,text=accent] at ([xshift=0.55in,yshift=2.36in]current page.south west)
+    {\fontsize{6.8}{8}\selectfont\sffamily\bfseries\addfontfeatures{LetterSpace=18}INSIDE};
+
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=2.16in]current page.south west)
+    {\fontsize{8.4}{11.6}\selectfont\sffamily I \quad What changed, and the arithmetic that sets your deadline};
+
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=1.99in]current page.south west)
+    {\fontsize{8.4}{11.6}\selectfont\sffamily II \quad The state of the art, platform by platform};
+
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=1.82in]current page.south west)
+    {\fontsize{8.4}{11.6}\selectfont\sffamily III \quad The scenarios, estate shape by estate shape};
+
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=1.65in]current page.south west)
+    {\fontsize{8.4}{11.6}\selectfont\sffamily IV \quad The programme, and the next thirty, ninety and 365 days};
+
+  \node[anchor=south west,inner sep=0,text=dim] at ([xshift=0.55in,yshift=0.92in]current page.south west)
+    {\fontsize{7.8}{11.2}\selectfont\sffamily Published under the Apache License, Version 2.0.};
+
+  \node[anchor=south west,inner sep=0,text=dim] at ([xshift=0.55in,yshift=0.70in]current page.south west)
+    {\fontsize{7.8}{11.2}\selectfont\sffamily The complete licence text is available at};
+
+  \node[anchor=south west,inner sep=0,text=dim] at ([xshift=0.55in,yshift=0.48in]current page.south west)
+    {\fontsize{7.8}{11.2}\selectfont\sffamily www.apache.org/licenses/LICENSE-2.0};
+
+  \node[anchor=south west,inner sep=0,text=accent] at ([xshift=0.55in,yshift=0.26in]current page.south west)
+    {\fontsize{7.8}{11.2}\selectfont\sffamily DOI 10.5281/zenodo.24787405};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,172 @@
+\chapter{Oracle Cloud Infrastructure: The Key Estate Problem}
+\label{ch:oci}
+
+Oracle's post-quantum problem is not TLS. It is keys. Oracle is the only
+major provider in this book whose differentiating product is not a
+compute service or a content delivery network but a key management system
+that can hold keys across four clouds and an on-premises data centre. That
+is exactly the product an enterprise with a hybrid estate needs, and it is
+exactly the product whose post-quantum readiness is hardest to reason
+about, because the answer is not a toggle.
+
+\begin{scopebox}{Scope}
+This chapter covers Oracle's key management and certificate guidance. It
+does not cover Oracle Database@Azure or Autonomous Database in general, and
+it does not cover the certificate authorities, which are Chapter 13.
+\end{scopebox}
+
+\section{Three products that are not the same thing}
+
+\begin{table}[htbp]
+\centering
+\caption{The Oracle key products. Choosing between them is the first
+decision, and it is a custody decision, not a feature decision.
+\label{tab:oci-products}}
+\small
+\begin{tabularx}{\textwidth}{L{0.19\textwidth} L{0.25\textwidth} X}
+\toprule
+Product & What it is & When to use it \\ \midrule
+OCI Key Management & Customer-managed encryption for OCI services. Keys
+created and used inside OCI. & Cloud-native workloads whose keys can live
+inside OCI without leaving it. \\
+OCI Vault & A dedicated vault service. Keys are held in a FIPS 140-2
+Level 3 certified hardware security module. & When custody must be in a
+certified device rather than in a software key store. \\
+Oracle Key Vault & Stores encryption keys, secrets, SSH key pairs and
+digital certificates in a scalable cluster speaking OASIS KMIP. Deploys
+into OCI, Microsoft Azure, Amazon AWS, Google Cloud, or on-premises, on
+dedicated hardware or virtual machines. & When the key estate spans more
+than one cloud. This is the multi-cloud case. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\idx{KMIP} --- the Key Management Interoperability Protocol --- is the
+standard that makes the third row possible. It is an OASIS standard that
+lets a key management system talk to a client over a standard protocol,
+so a key held in one place can be used by a workload in another. It is the
+reason Oracle Key Vault can be deployed into four clouds and on-premises.
+
+\begin{contextbox}{Context note}
+For an organisation whose estate spans OCI, Azure, AWS and GCP, this is
+the only product in the survey with genuine multi-cloud placement. If your
+problem is \emph{``one key estate, several clouds''}, this is the product
+to evaluate, and the question to ask is not \emph{``is it post-quantum''}
+but \emph{``which key types does it hold, and where does the key
+material actually live''}.
+\end{contextbox}
+
+\section{Keeping the key at home}
+
+Some organisations cannot put key material in a cloud at all, for reasons
+that are regulatory, contractual or simply historical. Oracle supports that
+case with an \emph{external vault}.
+
+With OCI Key Management configured for an external vault, a third-party
+on-premises key manager performs the cryptographic operations while the
+organisation retains control of the key. The CipherTrust Manager from
+Thales exposes a network endpoint that OCI Key Management forwards to;
+this is documented in CipherTrust Manager version 2.20, last updated on 23
+November 2026.
+
+\textbf{Why this matters for post-quantum.} A key that never leaves your
+data centre is a key you can re-encrypt, re-wrap and re-protect on your
+own schedule. A key that has been copied into a managed service is a key
+whose algorithm you can only change when the service lets you. The
+external-vault pattern is the only architecture in this book where the
+migration is entirely in the customer's hands.
+
+\section{Oracle's certificate guidance, and the sentence that matters}
+
+Oracle published \emph{Certificate Best Practices for 2026 and Beyond}
+on 18 June 2026, and it contains the clearest statement any provider has
+made about the urgency of the certificate problem:
+
+\begin{workedbox}{Worked example: reading the sentence that starts the clock}
+The sentence is:
+
+\begin{quote}
+\emph{``Post-quantum cryptography (PQC) preparation window is now.''}
+\end{quote}
+
+It is short, and it is doing a great deal of work, and it is worth
+unpacking because it tells you what Oracle thinks the binding constraint
+is.
+
+\textbf{It is not about TLS.} Oracle could have said \emph{``we support
+hybrid key exchange''}. It does not lead with that. It leads with
+\emph{preparation}, which means the work that has to happen before the
+algorithms change: knowing what you have, knowing what depends on it, and
+having somewhere to put the new thing.
+
+\textbf{It is not dated.} There is no \emph{``by 2030''} in it. The absence
+of a date is deliberate, and it is the same position the NIST and NSA
+instruments take: the deadline is set by data lifetime, not by a product
+roadmap.
+
+\textbf{It separates public from private.} The same document distinguishes
+\emph{public certificates}, which depend on external trust and are subject
+to CA/Browser Forum constraints and chain-length limits, from
+\emph{private certificates}, which are governed by your own hierarchy,
+your own extended key usages, your own validity periods and your own
+root. The private side is used for client authentication, device identity,
+service mesh and VPN, and the organisation has to stand the hierarchy up
+itself.
+
+\textbf{What it tells you to do.} The sentence tells you to start the
+preparation now, which is Chapter 21, and it tells you that your private
+PKI is a separate project from your public certificate renewal, which is
+Chapter 13. Both readings are correct and both are actionable.
+\end{workedbox}
+
+\section{The steps}
+
+\begin{enumerate}
+\item \textbf{Decide the key topology.} One key estate across several
+clouds means Oracle Key Vault over KMIP. Cloud-native keys that never
+leave OCI mean OCI Key Management. Certified hardware custody means OCI
+Vault. Write the decision down, because it determines where the migration
+work sits.
+
+\item \textbf{Where custody must stay on-premises, use the external-vault}
+integration rather than moving keys into OCI. This is the one case where
+you have complete control, and it should not be given up by accident.
+
+\item \textbf{Split the certificate programme in two.} Public certificates
+for edge and partner trust. Private certificates for internal identity,
+service mesh and VPN, on a hierarchy you own. Do not let one programme
+block the other: the public side is waiting on a standard that does not
+exist yet, and the private side is not.
+
+\item \textbf{Plan the rotation cadence.} Oracle added customer-managed
+SSL certificate rotation with buffer time for Autonomous Database on
+Exadata in the 15 September 2026 release notes. This matters because the
+CA/Browser Forum compresses public certificate lifetimes to 100 days on
+15 March 2027 and to 47 days on 15 March 2029, and a database that cannot
+rotate its certificate is a database that will fail its audit.
+
+\item \textbf{Note the cross-tenancy support.} Oracle Database@Azure and
+Autonomous Container Database support cross-tenancy use of OCI Vault and
+the Master Encryption Key. If you are migrating an Oracle estate toward
+Azure, that path keeps the key estate in one place.
+\end{enumerate}
+
+\begin{keytakeaways}
+\item Three products, three custody answers: OCI Key Management for
+cloud-native keys, OCI Vault for certified hardware custody, Oracle Key
+Vault for a key estate that spans clouds over KMIP.
+\item The external-vault integration is the only architecture in this book
+where the customer keeps full control of the key material, and therefore
+controls the migration timetable.
+\item Oracle's \emph{``preparation window is now''} sentence is about
+inventory and planning, not about an algorithm switch. Take it at face
+value and read Chapter 21.
+\item Public certificates and private certificates are two programmes. One
+is blocked on a standard that does not exist; the other is not. Run them
+in parallel and do not let the first stall the second.
+\item Rotation capability is now the binding constraint, because of the
+certificate lifetime compression, and it applies to databases as well as to
+web front ends.
+\end{keytakeaways}
+
+\newpage

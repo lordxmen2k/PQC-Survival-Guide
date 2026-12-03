@@ -18,7 +18,6 @@ book/source/.wordcount
 book/source/main.pdf
 book/source/cover_front.pdf
 book/source/cover_back.pdf
-book/output/*.pdf
 
 # scratch
 .scratch/

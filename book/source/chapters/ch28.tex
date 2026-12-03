@@ -1,0 +1,174 @@
+\chapter{The Next 30, 90 and 365 Days}
+\label{ch:next}
+
+This is the chapter to read first if you have not read the others, and the
+chapter to read twice if you have. It is a plan in three horizons, with
+the artefacts named, because a plan without artefacts is a list of
+intentions.
+
+\begin{scopebox}{Scope}
+This chapter is the first year. It does not describe the years after that,
+because the shape of the later years depends on what the first year
+produces, and this book will not guess.
+\end{scopebox}
+
+\section{The first 30 days: find out where you stand}
+
+None of this requires a purchase, a budget approval or a meeting with a
+vendor. All of it is inside the organisation's own control.
+
+\begin{table}[htbp]
+\centering
+\caption{The first thirty days. The artefacts column is what you hand to
+somebody else at the end of the month.\label{tab:thirty-days}}
+\small
+\begin{tabularx}{\textwidth}{L{0.24\textwidth} L{0.36\textwidth} X}
+\toprule
+Action & What it produces & The artefact \\ \midrule
+Name an owner & One person who is accountable for the programme, and
+the authority to ask every other team for their cryptography. & A named
+owner, and a sentence in their job description \\
+Write the data lifetime table & For the twenty systems that matter most,
+how long the data must stay secret, and who owns it. & A table with three
+columns and twenty rows \\
+Measure the baseline & A forced handshake against every public endpoint,
+recording the negotiated group and the certificate algorithm. & A file
+with one line per endpoint, and a date \\
+Ask three suppliers & Your content delivery network, your main cloud
+provider, and your registrar: what is post-quantum, on which leg, and
+since when? & Three written answers \\
+Put it on the agenda & A board or steering committee slot with a date,
+and the data lifetime table as the pre-read. & A calendar entry \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{contextbox}{Context note}
+The baseline measurement is the artefact that changes the conversation.
+Before it, the post-quantum question is a matter of opinion. After it, it
+is a number that a colleague can check. Boards do not usually fail to
+support a migration; they fail to understand why it is urgent this year
+rather than next year, and a baseline number with a date on it answers
+that.
+\end{contextbox}
+
+\section{The first 90 days: prove it, and fix the thing that will break}
+
+Ninety days is enough to produce a measured result and to deal with the
+operational problem that the certificate lifetime compression creates.
+
+\begin{enumerate}
+\item \textbf{Measure the edge.} Confirm that your content delivery
+network is negotiating \fld{X25519MLKEM768} for the properties you own.
+This is usually an afternoon, because the default is already on. The value
+is the measurement, and the number you get will be almost one.
+
+\item \textbf{Measure the origin, and be prepared for zero.} Run the same
+forced handshake against the origin rather than the edge. On a typical
+estate the answer is that the origin is still classical, because nobody
+has configured it. That gap is the whole remaining workload in the
+network layer.
+
+\item \textbf{Apply the post-quantum TLS policy on one property.} One
+load balancer, one listener, one property. Then upgrade the client-side
+components so that they actually offer the hybrid group --- the secret
+manager agent, the lambda extension, the storage driver, and your own
+HTTP clients. Then measure again.
+
+\item \textbf{Assess renewal automation against 15 March 2027.} This is
+the item most likely to cause an outage, and it has nothing to do with
+post-quantum cryptography. From that date, publicly trusted certificates
+are reissued five times a year; from 15 March 2029, twelve times a year.
+If your renewal is manual, this is a bigger change than the cryptography,
+and it is a bigger change because of the compression, not because of
+anything quantum.
+
+\item \textbf{Build the inventory table in the shape CISA will require.}
+Columns, machine-readable, regenerable. Not a word-processing document.
+The specification is due around 19 March 2027, and a table that maps onto
+it is worth more in a year than a table that is merely complete.
+
+\item \textbf{Write the one-page brief.} Chapter 27, in the order that
+works. One page. It will be read once, and it should be readable in three
+minutes.
+\end{enumerate}
+
+\section{The first 365 days: turn the programme into a capability}
+
+The first year is about building the machine. The second is about running
+it.
+
+\begin{table}[htbp]
+\centering
+\caption{The first year, in six moves.\label{tab:365-days}}
+\small
+\begin{tabularx}{\textwidth}{L{0.24\textwidth} L{0.36\textwidth} X}
+\toprule
+Move & What it produces & Why it is on the list \\ \midrule
+Decide the private PKI & A platform chosen: AD CS on Windows Server 2025,
+a commercial private certificate authority, or neither & Private
+certificates are not waiting on the public standard, and this is the part
+of the certificate work you can finish \\
+Ticket the application layer & A list of every hardcoded algorithm
+identifier in your code, each with an owner and a release & The inventory
+told you how many; the tickets make it a queue rather than a worry \\
+Build one agility pattern & One service with the algorithm named in
+configuration, two implementations, and an unchanged default & A pattern
+is worth a thousand tickets, because the next service copies the first
+\\
+Write to the operational suppliers & A letter to each supplier of an
+operational technology device, asking whether it supports post-quantum
+key agreement and, if not, until when the current configuration is
+supported & The answer belongs in the inventory with a date, and the date
+is the only part that is useful \\
+Report the second measurement & The hybrid fraction at the edge and at
+the origin, the coverage of the inventory with its denominator, and the
+number of quantum-vulnerable assets with a plan & Three numbers, and the
+second one is better than the first \\
+Re-run the deadline arithmetic & The $x$ term from Chapter 3, refreshed,
+and the $y$ term against what actually happened & The estimate is only
+worth something if it is compared with reality \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Three things not to do in year one}
+
+\begin{commonmyths}
+\item \textbf{Do not buy a product to start.} A product does not tell you
+where your cryptography is, unless it can reach inside your code, your
+databases and your cloud configuration, and if it can, it is a discovery
+product and it is not a migration. Start with the inventory, which is
+free, and then decide what to buy with the inventory in your hand.
+
+\item \textbf{Do not start at the application layer.} It is the slowest
+place to start, because nothing is finished until the platform underneath
+can offer a post-quantum key. It is also the place that needs the longest
+runway, which is why it must be \emph{started early} rather than done
+first. Start it in month four, not month one.
+
+\item \textbf{Do not wait for the standard.} The public web certificate
+problem is real and the standard does not exist yet: no certificate
+authority generally issues browser-trusted post-quantum certificates, and
+the Merkle Tree Certificate path targets 2027 for staging and production
+readiness. Everything else --- the edge, the origin, the private PKI, the
+renewal pipeline, the application code --- can proceed now, and waiting
+for the public certificate to be solved is a way of not starting.
+\end{commonmyths}
+
+\begin{keytakeaways}
+\item Thirty days: an owner, a data lifetime table, a baseline
+measurement, three supplier questions and a calendar entry. Nothing in
+that list requires a purchase.
+\item Ninety days: measure the edge and the origin, apply the policy to one
+property, and assess renewal automation against 15 March 2027.
+\item Three hundred and sixty-five days: decide the private certificate
+authority, ticket the application layer, build one agility pattern, write
+to the operational suppliers, and report three numbers.
+\item Do not buy a product to start. Do not start at the application
+layer. Do not wait for a standard that is not needed for most of the work.
+\item The programme is finished when the inventory regenerates itself and
+the second measurement exists. Not before.
+\end{keytakeaways}
+
+\newpage

@@ -1,0 +1,359 @@
+\chapter{Containers, Kubernetes and the Service Mesh}
+\label{ch:containers}
+
+This chapter is the procedure for a container platform: find out which parts
+of the cluster already use the new encryption, turn it on where it is
+missing, and prove which parts are still classical.
+
+\begin{scopebox}{Scope}
+This chapter covers the Kubernetes cluster, the ingress path and the service
+mesh. It does not cover the certificates themselves, which are still
+classical throughout; it does not cover your application code, or the
+databases you operate yourself rather than as a managed service; and it
+does not cover anything running outside the cluster, including CI runners,
+laptops and the jump host. It does not cover the cloud provider's own
+services, which are separate chapters.
+\end{scopebox}
+
+\section{What is already done, and what is not}
+
+A cluster is not one thing. It is a control plane, an ingress path, a \idx{service mesh}
+of \idx{sidecar proxy} processes, a key store, and a set of data
+stores. Some of those
+have moved. Most have not.
+
+The single most useful fact in this chapter is that the Kubernetes control
+plane moved first and moved without asking. From version 1.33, the API
+server, the kubelet and the controllers negotiate \idx{X25519MLKEM768} by
+default. Your \texttt{kubectl} session is hybrid for the same reason. There
+is nothing to configure and nothing to break.
+
+\begin{table}[htbp]
+\centering
+\caption{The layers of a Kubernetes estate and their post-quantum status in
+late 2026. Read it as a sequence: the rows above the line are done, the
+rows below it are the programme.\label{tab:ch17-layers}}
+\small
+\begin{tabularx}{\textwidth}{L{0.30\textwidth} L{0.32\textwidth} X}
+\toprule
+Layer & Status & What you do \\
+\midrule
+Kubernetes control plane & Version 1.33 and later negotiate
+X25519MLKEM768 by default & Check your version; nothing to configure \\
+Your \texttt{kubectl} session & Hybrid when the API server is 1.33 or
+later & Nothing \\
+Tenant ingress controller & Key agreement yes; signatures still classical
+& Move to Envoy Gateway \\
+Service mesh mTLS & Typically not & This is the hard part \\
+\texttt{cert-manager} & ML-DSA still in design & Plan the upgrade; do not
+enable the gate in production \\
+\texttt{etcd}, secret and database encryption at rest & Classical & The real
+work, and nobody else does it for you \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Sources for the table: the Kubernetes 1.33 release notes, the cert-manager
+ML-DSA design document of 7 October 2026, and the OpenShift post-quantum
+road map, as summarised in this book's scenario library.
+
+\section{The mesh, end to end}
+
+\begin{workedbox}{Worked example: an Istio mesh, from the API server to the sidecar}
+
+The setting is one Kubernetes cluster running Istio, with three namespaces
+of services that call each other over the mesh, and an ingress controller
+in front of it for the public hostname. The question is whether a call
+from one service to another is protected by the new key agreement.
+
+\textbf{Step one: the control plane, which is already done.}
+
+\begin{Verbatim}
+$ kubectl version --output=yaml | grep serverVersion
+  serverVersion: v1.33.0
+\end{Verbatim}
+
+The patch level of your cluster will differ. The major and minor version
+is what decides this chapter, and 1.33 is the first release with the
+default hybrid behaviour. On a 1.33 or later cluster the control plane
+negotiates X25519MLKEM768 on every TLS connection it makes, and there is
+nothing to turn on. On 1.32 or earlier, the cluster upgrade belongs in this
+programme, because the control plane is the cheapest part of it.
+
+\textbf{Step two: the mesh, which is not done.}
+
+Turn on mutual TLS (\idx{mTLS}) for the mesh, with the mesh-wide
+traffic policy:
+
+\begin{Verbatim}
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: istio-system
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: networking.istio.io/v1alpha3
+kind: DestinationRule
+metadata:
+  name: default
+  namespace: istio-system
+spec:
+  trafficPolicy:
+    tls:
+      mode: MUTUAL
+\end{Verbatim}
+
+\textbf{What success looks like:} the policy is accepted and every
+workload in the mesh has a certificate issued to it.
+\textbf{What failure looks like:} pods that keep restarting with a
+mutual TLS handshake error, which means the two sides disagree about
+whether a certificate is required.
+
+\textbf{Step three: measure, from outside the mesh.}
+
+The check inside the cluster is unreliable, because the sidecar answers the
+local call. Capture the negotiation from outside:
+
+\begin{Verbatim}
+openssl s_client -groups X25519MLKEM768 \
+  -connect <service>.<namespace>.svc:443
+\end{Verbatim}
+
+\textbf{What success looks like:} the output contains
+\texttt{Negotiated TLS1.3 group: X25519MLKEM768}.
+\textbf{What failure looks like:} the output says \texttt{X25519}. The
+group is offered and not accepted, and the reason is nearly always the
+sidecar image: it was built before the hybrid group existed, or its TLS
+library predates it.
+
+\textbf{Step four: the ingress path.}
+
+The public hostname terminates at the \idx{ingress controller}, and it
+has to name the group itself. In an Envoy TLS context:
+
+\begin{Verbatim}
+typed_config:
+  common_tls_context:
+    tls_params:
+      tls_cipher_suites: [TLS_AES_256_GCM_SHA384]
+      ecdh_curves: [X25519MLKEM768, X25519]
+\end{Verbatim}
+
+Then restart and check:
+
+\begin{Verbatim}
+kubectl -n envoy-gateway-system rollout restart \
+  deploy/envoy-gateway
+kubectl -n envoy-gateway-system rollout status \
+  deploy/envoy-gateway
+\end{Verbatim}
+
+\textbf{What success looks like:} the rollout reports
+\texttt{deployment "envoy-gateway" successfully rolled out}.
+\textbf{What failure looks like:} the rollout hangs, which means a
+readiness probe that the new configuration does not satisfy.
+
+\textbf{Step five: the certificates, which wait.}
+
+\idx{cert-manager}'s ML-DSA support needs an API server built with Go
+1.27 or
+later, and it sits behind the
+\texttt{ExperimentalCertificateSigningRequestControllers} feature gate.
+The design shape is:
+
+\begin{Verbatim}
+privateKey:
+  algorithm: MLDSA
+  size: 65
+\end{Verbatim}
+
+The sizes in the design are 44, 65 and 87. Do not enable a feature gate
+in production to get post-quantum signatures this quarter. Key agreement
+does not depend on it, and key agreement is the part that has a deadline.
+
+\end{workedbox}
+
+\section{The procedure, step by step}
+
+\begin{enumerate}
+\item \textbf{Write down your starting position.} Run
+\texttt{kubectl version --output=yaml | grep serverVersion}, then list the
+images in \texttt{kube-system}. You need three facts: the server version,
+whether this is vanilla Kubernetes or a distribution, and which ingress
+controller you run.
+\textbf{Success:} all three are written down.
+\textbf{Failure:} you cannot name your ingress controller, which means
+the next step is a discovery task rather than a configuration task.
+\textbf{Blast radius:} none. \textbf{Reversal:} nothing to reverse.
+
+\item \textbf{Confirm the control plane.} On 1.33 or later, check from a
+machine that can reach the API server directly:
+\texttt{openssl s\_client -groups X25519MLKEM768 -connect
+your-api-server:6443}.
+\textbf{Success:} the output names the hybrid group.
+\textbf{Failure:} the output names \texttt{X25519}, which means the
+cluster is on 1.32 or earlier and belongs on the upgrade plan.
+\textbf{Blast radius:} none. \textbf{Reversal:} nothing to reverse.
+
+\item \textbf{Decide the ingress controller, and move.} The
+\texttt{ingress-nginx} project is retired and best-effort maintenance has
+ended. Staying on it is not a plan.
+\textbf{Default: migrate to \idx{Envoy Gateway}.} It is the supported path, it
+uses \texttt{ecdh\_curves} natively, and it is where the Kubernetes
+project points.
+\textbf{Condition for the alternative:} if you cannot move this
+quarter, keep the nginx-based ingress and apply the single-host procedure
+to it, which means nginx linked against OpenSSL 3.5 and an explicit
+\texttt{ssl\_ecdh\_curve} line.
+\textbf{Success:} the controller is chosen and the decision is written
+down. \textbf{Failure:} the cluster has two ingress controllers, in which
+case traffic splits and your measurements disagree with themselves.
+\textbf{Blast radius:} the ingress path, during the move.
+\textbf{Reversal:} keep the old controller deployed until the new one
+has served a full certificate renewal cycle.
+
+\item \textbf{Turn on hybrid in the mesh, one mesh at a time.} Start with
+the least critical namespace, and take the steps in the worked example.
+\textbf{Success:} a call from outside the mesh negotiates the hybrid
+group. \textbf{Failure:} a tunnel that comes up but reports only the
+classical group, which means the sidecar image is too old.
+\textbf{Blast radius:} one namespace at a time. Mutual TLS in
+\texttt{STRICT} mode refuses plaintext, so a misconfigured sidecar takes
+its namespace down.
+\textbf{Reversal:} set the \texttt{mode} back to \texttt{PERMISSIVE} for
+that namespace, which returns the previous behaviour without touching the
+rest of the mesh.
+
+\item \textbf{Plan the certificate work and do not start it.} Confirm
+that your API server build has Go 1.27 or later. If it does not, put the
+cluster upgrade on the plan, because the certificate work depends on it.
+\textbf{Success:} the Go version is recorded.
+\textbf{Failure:} Go 1.26 or earlier, which means no ML-DSA issuance in
+this cluster this year without an upgrade.
+\textbf{Blast radius:} none. \textbf{Reversal:} nothing to reverse.
+
+\item \textbf{Deal with the systems layer.} In order: the encryption
+provider for \idx{etcd}; the same provider configuration for the
+Kubernetes secrets encryption feature; encryption at rest for databases,
+which is almost always classical and is managed by the database provider
+rather than by you; and the signing of images and build artefacts, where
+keyless signing uses an ephemeral certificate tied to an identity and the
+signing key is a separate question from the transport.
+\textbf{Success:} you know which provider each of these uses and
+whether it is quantum-resistant.
+\textbf{Failure:} you do not know what provider \texttt{etcd} uses,
+which is a gap in the inventory, not a configuration problem.
+\textbf{Blast radius:} none to read; changing a provider is a separate
+change with its own plan.
+\textbf{Reversal:} a provider configuration is a file; keep the previous
+version of it.
+
+\item \textbf{If you run RHEL or OpenShift, use the crypto-policy.} On
+OpenShift 4.22 or later, ML-KEM ships by default, so a capable client
+negotiates X25519MLKEM768 with no configuration, and TLS 1.3 has been
+available across the control plane since 4.19. On RHEL 10.2 or later the
+\texttt{DEFAULT} crypto-policy profile enables it automatically; on RHEL
+9.8 or later you set the profile explicitly. Check with
+\texttt{crypto-policies policy-check}.
+\textbf{Success:} the active profile is the one that enables ML-KEM.
+\textbf{Failure:} a profile that does not, which on a RHEL 9.8 host is
+the default state and must be changed.
+\textbf{Blast radius:} the crypto-policy is host-wide and affects
+everything on it, so change it in a maintenance window.
+\textbf{Reversal:} set the profile back to the previous name.
+\end{enumerate}
+
+\begin{trapbox}{Trap: the control plane is not the mesh}
+This is the most common false report of progress in a container
+programme. The API server negotiates hybrid. The sidecars usually do not.
+The two are separate processes, built from separate images, with separate
+TLS stacks, and the control plane's version tells you nothing about the
+sidecar's.
+
+The symptom to watch for is a dashboard that shows hybrid percentages of
+ninety and above, because the API server is in the sample, while the
+service-to-service traffic that carries your customer records is
+untouched.
+\end{trapbox}
+
+\begin{contextbox}{Context note: the retired ingress controller}
+\texttt{ingress-nginx} is retired and its best-effort maintenance has
+ended. That changes the plan in two ways. You will not get a security
+update for the hybrid group from that project, so a fix you are waiting
+for will not arrive there. And you cannot treat the migration to Envoy
+Gateway as optional modernisation: on this path it is the difference
+between a controller you can configure and one you cannot.
+
+The CNSA 2.0 schedule puts software and firmware signing on the exclusive
+CNSA 2.0 list by 2030, ahead of web and cloud, which run to 2033. A
+retired ingress controller is not a scheduling detail.
+\end{contextbox}
+
+\section{What is still classical in the cluster}
+
+\begin{itemize}
+\item \textbf{The certificates.} Every certificate the cluster issues,
+whether by \texttt{cert-manager} or by your own internal authority, is
+signed classically. No public authority issues browser-trusted
+post-quantum certificates as of 30 September 2026.
+\item \textbf{The data at rest.} Encryption of the cluster store, of the
+secrets, and of every database is classical. This is the largest block of
+classical cryptography in a container estate and it is the one that no
+platform default will fix for you.
+\item \textbf{Your application code.} The mesh protects the transport
+between services. It does not change what a service encrypts at rest, how
+it signs a token, or what algorithm its own libraries negotiate to a
+database.
+\item \textbf{Everything outside the cluster.} CI runners, laptops and the
+jump host are outside the mesh and outside the control plane, and they are
+classical until you deal with them separately.
+\end{itemize}
+
+\section{Measuring a cluster}
+
+\begin{measurebox}{Measurement}
+Four measurements, in this order.
+
+\textbf{Control plane:}
+\texttt{openssl s\_client -groups X25519MLKEM768} against the API
+server.
+\textbf{Ingress:} the same check against your ingress hostname, from
+outside the cluster.
+\textbf{Mesh:} the same check against a service's cluster DNS name, from
+a pod outside the mesh namespace.
+\textbf{Fleet:} count the negotiated group in the API server audit log
+and in the ingress controller's access logs. Kubernetes exposes the
+negotiated group as \texttt{tlsInfo.negotiatedProtocol} and the cipher
+suite in the API server audit log, and the default audit policy does not
+record the fields you need, so change the policy first or the count is
+zero for the wrong reason.
+
+The same counting works at the cloud edge. On Google Cloud the load
+balancer logs carry the group, on AWS the ALB and NLB access logs do,
+and on Azure the Application Gateway and Front Door access logs do.
+\end{measurebox}
+
+\begin{keytakeaways}
+\item From Kubernetes 1.33 the control plane negotiates the hybrid group
+by default, and your \texttt{kubectl} session does too. That part is
+finished and nobody had to do anything.
+\item The mesh is the hard part. Mutual TLS in the cluster is usually
+classical, and the sidecar image, not the cluster version, decides
+whether a service-to-service call is hybrid.
+\item Measure the mesh from outside it. A call from inside the namespace
+can be answered by the sidecar without revealing what a remote caller
+would negotiate.
+\item \texttt{ingress-nginx} is retired. Move to Envoy Gateway, which
+configures the group directly with \texttt{ecdh\_curves}.
+\item Do not enable a feature gate in production for post-quantum
+certificates. cert-manager's ML-DSA work needs Go 1.27 and an
+experimental gate; key agreement does not, and key agreement is the
+deadline.
+\item The largest block of classical cryptography in a container estate is
+at rest, not on the wire, and no platform default fixes it.
+\end{keytakeaways}
+
+\newpage

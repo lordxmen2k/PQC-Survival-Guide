@@ -1,0 +1,363 @@
+\chapter{The Certificate Authorities and the Registrars}
+\label{ch:certificate-authorities}
+
+This is the layer where the migration stops. Key agreement is finished at
+the edge. Public certificates are not, because no certificate authority is
+yet issuing post-quantum certificates that a browser trusts by default.
+Everything else in this book is a configuration change; this is a waiting
+game with a fixed set of dates.
+
+\begin{scopebox}{Scope}
+This chapter covers the certificate authorities and the registrars: where
+each one stands, the lifetime schedule that is about to force your renewal
+pipeline to change, the order in which a private chain must be migrated,
+and the mechanism that will eventually let the public web carry
+post-quantum signatures. It does not cover the cryptographic inventory
+that feeds the CA, which is Chapter 20, nor the code-signing and email
+chains, which are Chapter 19.
+\end{scopebox}
+
+\section{The position as of 30 September 2026}
+
+A \idx{certificate} is a signed statement binding an identity to a public
+key. The \idx{certificate authority} (CA) is the organisation that signs
+them, and the whole apparatus of authorities, certificates and revocation
+is the \idx{public key infrastructure} (PKI).
+
+Here is the fact that shapes everything else in this chapter:
+
+\begin{quote}
+No certificate authority is generally issuing post-quantum certificates
+that are trusted by default in a major browser's ordinary public root
+programme. Capability is split between private PKI, experiments, and
+announced future public issuance.
+\end{quote}
+
+\begin{evidencebox}{Evidence note}
+That position is dated 30 September 2026 and comes from a third-party
+comparison of certificate authorities rather than from an industry
+register, so it is a secondary source and it is the best one this book
+could find. Nothing in it is a forecast of when public issuance begins.
+The two mechanisms with dates attached are the Merkle Tree Certificate path
+at Let's Encrypt, described below, and the certificate lifetime schedule,
+which is not a post-quantum instrument at all and is the reason this
+chapter matters now.
+\end{evidencebox}
+
+So the two halves of the problem have to be separated, and they have to be
+run in parallel. Key agreement can be done now, and most of it is done.
+Signatures for the public web cannot be done until the ecosystem changes,
+and the date for that has not been published. What you can do now is the
+part that will still be needed when the date arrives: build the renewal
+pipeline, and migrate the private chain in the right order.
+
+\section{Who is where}
+
+\begin{table}[htbp]
+\centering
+\caption{The certificate authorities and registrars, with the evidential
+class of each position. Read the last column as part of the claim: a
+vendor's own documentation is primary; a third-party comparison is not.
+\label{tab:ca-positions}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.19\textwidth} L{0.52\textwidth} L{0.16\textwidth}}
+\toprule
+Organisation & Position & Class \\
+\midrule
+Let's Encrypt & Committed to Merkle Tree Certificates, announced 3 June
+2026. Staging environment issuing MTCs in late 2026, production readiness
+2027. In the IETF PLANTS and ACME working groups. More than EUR 1 million
+from the Sovereign Tech Agency for a Merkle Tree Certificate Authority
+through the end of 2027 & PRIMARY \\
+DigiCert & The most advanced. ML-DSA via Trust Lifecycle Manager. Private
+CA supports ML-DSA (44, 65, 87) and SLH-DSA, with documented HSM
+requirements. Post-quantum is explicitly not supported through the public
+CAs & PRIMARY \\
+Sectigo & Certificate Manager documents ACME, SCEP and EST automation, and
+experimental private post-quantum support & SECONDARY \\
+Keyfactor & Command documents discovery and specific ML-DSA enrolment
+paths & SECONDARY \\
+GlobalSign & No public post-quantum certificates & SECONDARY \\
+GoDaddy & Publishes explainer content on post-quantum certificates (2
+September 2026) and is bound by the CA/Browser Forum lifetime schedule. No
+post-quantum certificate product confirmed & SECONDARY \\
+Network Solutions & Post-quantum product status not confirmed & UNVERIFIED \\
+Cloudflare & Building a CA issuing both conventional certificates and
+MTCs, using ACME, a fork of Boulder, Azul and the C2SP tlog-mirror
+protocol & PRIMARY \\
+AWS Private CA & ML-DSA roots and issuance, generally available since
+November 2025 & PRIMARY \\
+Google CAS & Private CA post-quantum support slated for 2027; CAs moving
+to ML-DSA & PRIMARY \\
+AD CS on Windows Server 2025 & ML-DSA certificate issuance, May 2026
+(KB5087539) & PRIMARY \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{contextbox}{Context note}
+Read the DigiCert row carefully, because it is the row most often
+mis-quoted. Private post-quantum certificates are available from DigiCert
+today, with documented HSM requirements, and public post-quantum
+certificates are explicitly not. Both halves of that sentence are true and
+they apply to different products. An organisation that hears
+``post-quantum certificates are available'' and quotes it to a customer
+whose site is on the public web is quoting a half-truth, and the
+correction is expensive to make later.
+\end{contextbox}
+
+\section{The lifetime squeeze, which is also your migration schedule}
+
+The CA/Browser Forum has already decided that public certificates get
+shorter. The dates are binding on public CAs and they apply to you
+because you renew against them.
+
+\begin{table}[htbp]
+\centering
+\caption{The public certificate lifetime schedule. These dates were set
+for reasons that have nothing to do with quantum computing.\label{tab:cert-lifetimes}}
+\small
+\begin{tabularx}{\textwidth}{L{0.24\textwidth} L{0.20\textwidth} X}
+\toprule
+From & Maximum validity & What it means for your renewal process \\
+\midrule
+Now & 398 days & One reissue a year \\
+15 March 2026 & 200 days & Twice a year \\
+15 March 2027 & 100 days & Five times a year \\
+15 March 2029 & 47 days & Twelve times a year \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Most enterprise certificate management is not built for five reissues a
+year. Building for it now is half the work of a post-quantum certificate
+programme, and it is on the critical path for both.
+
+There is a second-order effect that is worth stating plainly, because it
+changes how you should staff the work. You are about to reissue every
+certificate twelve times a year, and each reissue is an opportunity to
+move that certificate onto a post-quantum signature the first time the
+authority can offer one. The squeeze is a forcing function. An
+organisation that treats March 2027 as the vehicle for post-quantum
+issuance will finish its post-quantum migration faster than one that
+treats post-quantum as a separate programme with its own budget and its
+own schedule.
+
+\section{Root-first, and why the usual order is wrong}
+
+Every certificate in a chain carries a signature, and the \idx{root
+certificate} at the top cannot be rotated without touching everything
+beneath it. Normal certificate practice is leaf-first: replace the
+end-entity certificates, keep the authority structure stable. For
+post-quantum, that order produces nothing.
+
+An enterprise that reissues its leaf certificates with ML-DSA while its
+root stays on ECDSA gets no post-quantum authentication at all, because
+the chain still terminates in a classical signature. The chain must be
+migrated root-first: the opposite of normal rotation.
+
+\begin{workedbox}{Worked example: root-first migration of a private PKI}
+The starting position: one root, two intermediates, several hundred
+certificates for service-to-service mutual TLS and internal workload
+identity, all RSA-2048 or ECDSA P-256. The target is ML-DSA.
+
+\textbf{Step 1. Choose the parameter set.} ML-DSA-65 is the default. It
+is the middle parameter set, it is what DigiCert Private CA recommends
+for most use cases, and it balances key size against handshake overhead.
+Move to ML-DSA-87 only if a contract or a regulator requires it.
+
+\textbf{Step 2. Measure before you commit.} The three sizes that decide
+your chain shape are the public key and the signature of each algorithm,
+set out in Table \ref{tab:dsa-sizes}:
+
+Three ML-DSA-65 certificates put roughly 15 KB of signature into a
+handshake, before the ServerHello. The TCP initial congestion window is
+14.5 KB in practice, so a three-deep ML-DSA chain pushes past the limit and
+causes the discrete extra round trips that have been measured as jumps in
+time to first byte. That is a measurement problem, not a theory.
+
+\textbf{Step 3. Create the post-quantum root alongside the old one.} Do
+not overwrite the existing root. Create a second root and let both live
+during the transition:
+
+{\footnotesize
+\begin{Verbatim}
+    $ openssl genpkey -algorithm ML-DSA-65 -out root.key
+    $ openssl req -new -x509 -key root.key -out root.pem \
+        -subj '/CN=Example PQ Root' -days 7300
+\end{Verbatim}
+}
+
+\textbf{Step 4. Choose the chain shape deliberately.} This is the
+decision that matters, and the three options are not equivalent. They are
+set out in Table \ref{tab:chain-shapes}.
+
+The default is Option B with a shortened two-certificate chain: the root
+and the leaf, with no intermediate. It gives post-quantum authentication
+on every leaf you issue, it removes roughly a third of the signature
+bytes, and it does not require every relying party to trust a brand-new
+root on day one. Move to Option C when the handshake measurements on your
+real path show it fits and the trust distribution is ready.
+
+\textbf{Step 5. Issue the intermediate, then the leaves, in that order.}
+The order is the whole point: the new root must exist and be trusted
+before anything is issued from it.
+
+{\footnotesize
+\begin{Verbatim}
+    $ openssl genpkey -algorithm ML-DSA-65 -out inter.key
+    $ openssl req -new -key inter.key -out inter.csr \
+        -subj '/CN=Example PQ Issuing CA'
+    $ openssl x509 -req -in inter.csr -CA root.pem \
+        -CAkey root.key -set_serial 0x1000 -days 3650 \
+        -out inter.pem
+\end{Verbatim}
+}
+
+\textbf{Step 6. Distribute the trust before you issue.} In a container
+estate the trust bundle is part of the image, which makes this a build
+pipeline change rather than a certificate change. Put the new root in the
+trust bundle of every image and every node, in the same release as the
+first certificate that depends on it.
+
+\textbf{Step 7. Prove it.} Three checks, all of which must pass:
+
+{\footnotesize
+\begin{Verbatim}
+    $ openssl verify -CAfile root.pem \
+        -untrusted inter.pem service.pem
+    service.pem: OK
+    $ openssl s_client -connect service.internal:443 \
+        </dev/null 2>/dev/null \
+        | openssl x509 -noout -text \
+        | grep 'Signature Algorithm'
+    Signature Algorithm: ML-DSA-65
+\end{Verbatim}
+}
+
+\textbf{What failure looks like.} A handshake that fails with an unknown
+authority error means the new root is not in the relying party's trust
+store: deploy the root before issuing anything from it. A handshake that
+times out means the server is not sending the intermediate: configure the
+server to present the full chain. Both chains must validate during the
+cutover, because you will not replace every leaf at once and you cannot
+take an outage to do it.
+
+To undo everything: point the service back at the old intermediate and
+let the old certificates expire. Nothing is destroyed, which is exactly
+why the new root is created alongside the old one.
+\end{workedbox}
+
+\begin{table}[htbp]
+\centering
+\caption{Public key and signature sizes in bytes. These are the numbers that decide how many certificates a handshake can carry before it exceeds the initial congestion window.~label{tab:dsa-sizes}}
+\small
+\begin{tabularx}{\textwidth}{L{0.30\textwidth} L{0.22\textwidth} X}
+\toprule
+Algorithm & Public key & Signature \\
+\midrule
+RSA-2048 & 272 & 256 \\
+ECDSA P-256 & 65 & 72 \\
+ML-DSA-44 & 1,312 & 2,420 \\
+ML-DSA-65 & 1,952 & 3,309 \\
+ML-DSA-87 & 2,592 & 4,627 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Three chain shapes and what each one actually buys. Option B is the default, because it buys post-quantum authentication on the leaf without the size cost of Option C.~label{tab:chain-shapes}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.13\textwidth} L{0.36\textwidth} X}
+\toprule
+Chain & Root, intermediate and leaf & Post-quantum authentication? \\
+\midrule
+A & Classical root, classical intermediate, classical leaf & None. The
+starting position. \\
+B & Classical root, ML-DSA intermediate, ML-DSA leaf & Partially. The leaf
+is post-quantum; the anchor is not. \\
+C & ML-DSA root, ML-DSA intermediate, ML-DSA leaf & Yes, and the chain may
+exceed the congestion window. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Merkle Tree Certificates, and why the web cannot simply use ML-DSA}
+
+Replacing the web's signatures with ML-DSA does not work, because of
+size. A typical web handshake carries five signatures and two public keys.
+Replacing those with ML-DSA equivalents pushes a single handshake past the
+limit: post-quantum signatures are up to 34 times larger than ECDSA, and a
+chain of ML-DSA certificates blows past the 14.5 KB initial congestion
+window.
+
+\idx{Merkle Tree Certificates} (MTCs) change how certificates are signed,
+not what is inside them. An MTC authority signs certificates in batches,
+one signature per batch. Each individual certificate stays small, and the
+batch signature is published in a Merkle tree. Because every certificate
+must belong to a published tree to exist, \idx{Certificate Transparency}
+stops being bolted on afterwards and becomes part of issuance itself.
+
+This is the mechanism that lets the public web adopt post-quantum
+signatures without the chain-size problem, and it is the reason the
+timeline in this layer is measured in years rather than months.
+
+\begin{evidencebox}{Evidence note}
+Let's Encrypt, which secures more than 700 million websites, announced
+its Merkle Tree Certificate path on 3 June 2026. It targets a staging
+environment issuing MTCs in late 2026 and production readiness in 2027,
+and it is participating in the IETF PLANTS and ACME working groups. The
+Sovereign Tech Agency of the European Union is investing more than EUR 1
+million in a Merkle Tree Certificate Authority at Let's Encrypt through
+the end of 2027. Cloudflare is separately building an authority that issues
+both conventional certificates and MTCs, using ACME, a fork of Boulder,
+Azul and the C2SP tlog-mirror protocol. These are dated commitments, not
+forecasts, and they are the reason the public web has a route at all.
+\end{evidencebox}
+
+\section{What to do while the authorities finish}
+
+\begin{enumerate}
+\item Fix the renewal pipeline first. Five reissues a year from 15 March
+2027, twelve from 15 March 2029. Automate the reissue, automate the
+verification, and put the verification in monitoring. This is the one
+step on the list that is worth doing on its own merits.
+
+\item Migrate the private chain root-first, using Option B. You get
+post-quantum authentication on the certificates you control now, and the
+chain stays inside the congestion window.
+
+\item Leave the public web on classical certificates and do not wait for
+something. When an MTC authority reaches production, the path into the
+public web is the renewal pipeline you already built, with one field
+changed.
+
+\item Track the two commitments that have dates: the late 2026 staging
+environment and 2027 production readiness at Let's Encrypt, and the
+15 March 2027 lifetime change, which arrives first and forces the work
+either way.
+\end{enumerate}
+
+\begin{keytakeaways}
+\item As of 30 September 2026 no certificate authority is generally
+issuing browser-trusted post-quantum certificates. Key agreement is done;
+public-web signatures are not.
+\item DigiCert is the most advanced and the distinction matters: private
+post-quantum certificates are available, public post-quantum certificates
+are explicitly not.
+\item The CA/Browser Forum lifetime schedule is your migration schedule.
+200 days from 15 March 2026, 100 days from 15 March 2027, 47 days from 15
+March 2029. Build the renewal pipeline now.
+\item Migrate private chains root-first. A leaf on ML-DSA under a
+classical root gives no post-quantum authentication at all.
+\item Default to ML-DSA-65 with a shortened two-certificate chain. Three
+ML-DSA-65 certificates put roughly 15 KB of signature into a handshake,
+and the initial congestion window is 14.5 KB.
+\item Merkle Tree Certificates are the route to the public web: one
+signature per batch, small leaves, and Certificate Transparency built into
+issuance. Let's Encrypt targets a late 2026 staging environment and 2027
+production readiness.
+\end{keytakeaways}
+
+\newpage

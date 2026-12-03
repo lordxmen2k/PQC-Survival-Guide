@@ -1,0 +1,298 @@
+\chapter{The Regional Map: Which National Policy Forces What}
+\label{ch:regional}
+
+Cryptographic policy is national. The dates, the algorithms and sometimes
+the suppliers differ by jurisdiction, and an organisation in Frankfurt and
+one in Bengaluru are not running the same programme. This chapter is the
+map: what each region has published, what that forces on you, and what to
+do when your jurisdiction has published nothing.
+
+\begin{scopebox}{Scope}
+This chapter is the regional view of the deadlines and the supplier
+landscape. It does not repeat the full instrument table, which is
+Chapter 4; it does not give the regional deployment procedures, which are
+in the scenario chapters; and it does not choose a supplier for you, which
+is Chapter 24.
+\end{scopebox}
+
+\section{The map in one table}
+
+\begin{table}[htbp]
+\centering
+\caption{What each region has published, and the date that lands in your
+plan. A binding instrument and indicative guidance are not the same thing,
+and the difference is in the status column.\label{tab:regional-map}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.16\textwidth} L{0.44\textwidth} X}
+\toprule
+Region & Instrument and status & The date in your plan \\
+\midrule
+European Union & NIS Cooperation Group coordinated roadmap, guidance.
+COM(2026) 13, a proposed directive amending NIS2, not yet adopted & 31
+December 2026: national roadmaps. 21 December 2030: high-risk use cases
+migrated, including finance and critical infrastructure. \\
+United States & Executive Order 14412, binding on federal agencies and
+reaching contractors through procurement. NIST IR 8547 and CNSA 2.0 for
+the rest & 31 December 2030: post-quantum key establishment for federal
+systems. 31 December 2031: post-quantum signatures. \\
+Canada & ITSM.40.001, binding on departments & April 2026: each
+department develops an initial migration plan. \\
+Singapore & CSA Quantum-Safe Migration Handbook and Quantum Readiness
+Index, published 16 July 2026 & Three milestones for Critical Information
+Infrastructure. \\
+Australia & ACSC Information Security Manual, binding under the national
+security framework & September 2026 published; national target 2030. \\
+India & Critical infrastructure target, policy & 2029. \\
+China & National quantum mandate, policy, with SM2, SM3 and SM4 as the
+national algorithms & 2033. \\
+Gulf, notably the UAE & UAE Cyber Security Council and ATRC agreement, a
+national programme dated 11 May 2026 & No date in the instrument. \\
+Africa & SITG-Consulting readiness assessment of 54 states & No dates. For
+46 of 54 states, no publicly verifiable post-quantum activity above the
+lowest evidence threshold. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Europe: from guidance to law}
+
+The European Union has the most developed regional instrument in the record,
+and it has been built in two stages.
+
+First the Recommendation on Post-Quantum Cryptography of April 2024, which
+encouraged Member States to develop coordinated, synchronised transition
+strategies for both public and private sectors. Then, in June 2025, the
+NIS Cooperation Group published its Coordinated Implementation Roadmap for
+the Transition to PQC, Part 1 version 1.1, dated 11 June 2025 and hosted
+by ENISA. It is structured as First Steps, which must be initiated, and
+Next Steps, which follow, and many of the First Steps are explicitly
+no-regret moves: worth doing whether or not quantum arrives.
+
+The dates are 31 December 2026, for each Member State to have defined its
+roadmap and for planning of high- and medium-risk use cases to be under
+way; 21 December 2030, for high-risk use cases to be migrated, including
+critical infrastructure in water, energy, health care, finance and
+transportation, and for quantum-vulnerable public-key cryptography not to
+be used on its own; and 2035, to finish as much as feasible.
+
+In January 2026 the cybersecurity simplification package COM(2026) 13
+proposed a directive amending NIS2 with the first explicit post-quantum
+requirement written directly into directive text: Article 7(2)(k), which
+would require Member States to adopt national policies for the transition
+to post-quantum cryptography. Its adoption date is not set, and the
+difference between a proposal and a law matters in Chapter 4.
+
+For financial entities, DORA and the Delegated Regulation have been in
+force since 5 January 2025 and apply to ICT risk management and third-party
+risk. They do not mention post-quantum cryptography by name and do not
+have to.
+
+\section{North America: procurement, not law, does most of the work}
+
+In the United States the binding instrument is Executive Order 14412 of 22
+June 2026, and it binds federal agencies. Everyone else feels it through
+procurement: an agency that must migrate will require its suppliers to
+migrate. Its dates are 30 days for a named migration lead, 90 days for the
+OMB guidance and inventory review, 180 days for a NIST pilot that
+completes on 31 December 2027, and 270 days, about 19 March 2027, for
+CISA's minimum elements for a cryptographic bill of materials.
+
+Two instruments sit underneath it and matter to everyone else, because
+they are what procurement will ask you for. NIST IR 8547, final 27 October
+2026, deprecates quantum-vulnerable public-key algorithms after 2030 and
+disallows them after 2035. CNSA 2.0 requires CNSA-conformant products in
+all new acquisitions from 1 January 2027, phases out non-supporting
+equipment from 31 December 2030, and mandates the algorithm set from 31
+December 2031, with different dates by system type: firmware and software
+signing by 2030, web, cloud and operating systems by 2033, complete by
+2035.
+
+Canada's instrument is ITSM.40.001, the Roadmap for PQC migration for the
+Government of Canada, with departmental migration plans due April 2026.
+The most practically useful document in this chapter's evidence base is
+Canadian and belongs to a working group rather than to a government: the
+CFDIR Quantum-Readiness Working Group's Framework for Estimating the
+Costs of Migrating to PQC, version 01, dated 29 June 2026.
+
+\section{Asia-Pacific: five programmes, five different shapes}
+
+Singapore has the most concretely funded programme in the record. Its
+Cyber Security Agency published two documents on 16 July 2026: the
+Quantum-Safe Migration Handbook version 1 and the Quantum Readiness Index
+version 1.0, with three milestones for Critical Information Infrastructure.
+The funding is S\$400 million committed through 2030, of which S\$100
+million comes from the Monetary Authority for the financial sector.
+
+Australia's instrument is enforceable rather than aspirational: the ACSC
+Information Security Manual, published in September 2026 with
+post-quantum transition requirements, with a refined migration plan by
+the end of 2026 and a national target of 2030. The most prominent local
+specialist is Q-CTRL.
+
+India targets 2029 for critical infrastructure, under the National
+Quantum Mission and C-DAC, with the usual large integrator set behind it.
+China's mandate runs to 2033 and names SM2, SM3 and SM4 as the national
+algorithms, which is a different set of assumptions from NIST's and it
+changes what you can buy. Japan's programme is semiconductor-led, with
+Fujitsu, NEC, NTT, Toshiba and AIST as the actors. South Korea's is led by
+KISA, with Samsung SDS active in post-quantum software. The 2026
+Asia-Pacific annual assessment rates Singapore and Japan as the
+advanced-readiness markets.
+
+\section{The Gulf: a national programme with tooling}
+
+On 11 May 2026 the UAE Cyber Security Council and the ATRC signed an
+agreement for a national post-quantum security transition. Three things
+about it are worth knowing. It deploys entanglement-based quantum key
+distribution with VentureOne. It uses QuantumGate's Crypto Discovery Tool,
+which the programme describes as one of the world's first coordinated
+national post-quantum migration programmes. And it uses the
+cryptographic libraries developed by TII as national building blocks.
+The drivers named are Saudi Vision 2030 and the UAE national cloud
+programme.
+
+The discovery tooling is the part that travels. A coordinated national
+inventory capability is reusable by any organisation operating in that
+jurisdiction, and it is a better starting point than a spreadsheet.
+
+\section{Africa: where the record is silent, and what silence means}
+
+The SITG-Consulting assessment Africa's Post-Quantum Readiness 2026
+examined 54 states. For 46 of them, 85.2 per cent, there is no publicly
+verifiable post-quantum-specific activity above even the lowest evidence
+threshold. Egypt sits at Tier 4. South Africa has the nearest thing to a
+programme: Cassava Technologies' subsidiary Liquid C2 launched
+quantum-safe networking on 17 November 2026, and with Graphiant will
+deploy across African markets beginning with South African enterprises in
+the first half of 2027. Alumo supplies HSMs from South Africa.
+
+\begin{evidencebox}{Evidence note}
+Absence of public evidence is not absence of capability. The assessment
+says so itself: vendors may already have shipped quantum-safe capability
+into African institutions without a public announcement. Read the 46 of 54
+as a statement about what has been announced, not about what has been
+deployed, and do not report it as the latter.
+\end{evidencebox}
+
+The practical route for an organisation in a jurisdiction with no national
+instrument is the hyperscaler's regional presence, which brings the edge,
+the managed key service and the certificate renewal pipeline with it:
+AWS Cape Town, Azure South Africa in Johannesburg, and Google Cloud
+Johannesburg. The regulation you cannot escape arrives through your
+customers and your payment partners, which is the next section.
+
+\section{The two overlays that cross every border}
+
+Two obligations apply whatever your jurisdiction is, and both are already
+live.
+
+\textbf{PCI DSS v4.0.1, requirements 12.3.3 and 4.2.1.1.} Binding by
+contract, and required since 31 March 2025, for any entity that stores,
+processes or transmits card data: a cipher suite and protocol inventory,
+viability monitoring and a response plan reviewed at least every twelve
+months, and a trusted key and certificate inventory. It is the only
+binding, already-live cryptographic obligation in this book's record, and
+it reaches an organisation in Lagos, Lisbon or Lima through its acquirer.
+
+\textbf{The CA/Browser Forum lifetime schedule.} Binding on public
+certificate authorities and therefore on you: 200 days from 15 March 2026,
+100 days from 15 March 2027, 47 days from 15 March 2029. Chapter 13 is
+about what that forces.
+
+\begin{workedbox}{Worked example: which policy forces what, in a European bank}
+A regulated bank in Frankfurt, in a group that also processes card data.
+Five instruments touch it and they do not say the same thing, so the work
+is to take the strictest binding date and the most specific requirement.
+
+\textbf{What binds.} DORA, in force since 5 January 2025, for ICT risk
+and third-party risk. PCI DSS requirements 12.3.3 and 4.2.1.1, required
+since 31 March 2025, for the card business. The certificate lifetimes, for
+everything on the public web.
+
+\textbf{What guides.} The NIS Cooperation Group roadmap: 21 December
+2030 for high-risk use cases, and finance is named in that list, with
+quantum-vulnerable public-key cryptography not to be used on its own after
+that date.
+
+\textbf{What is proposed.} COM(2026) 13 and its Article 7(2)(k). Track
+it; do not plan against it as though it were law.
+
+\textbf{What that means, concretely.} The high-risk use case here is the
+site-to-site IPsec tunnel from the primary data centre to the disaster
+recovery site, and the VPN concentrator pair that terminates it. After 21
+December 2030, that tunnel may not use quantum-vulnerable public-key
+cryptography on its own. So it must be hybrid.
+
+\textbf{The check, and it is two commands.} Upgrade the concentrators to a
+release with post-quantum IKEv2, then capture the negotiation and read the
+agreed group: it must be the hybrid identifier and not the classical one,
+and the tunnel status page will not tell you, because the tunnel comes up
+either way. For the web tier, the probe against the public hostname must
+report the hybrid group. Chapter 12 has the capture; Chapter 10 has the
+probe.
+
+\textbf{The date to put on the plan.} 21 December 2030, because it is the
+earliest binding-or-guidance date in the set that is specific to this
+organisation's use cases, and because the certificate lifetimes force the
+renewal pipeline to be rebuilt by 15 March 2027 anyway.
+\end{workedbox}
+
+\section{When your jurisdiction has published nothing}
+
+Some organisations operate in jurisdictions where no national instrument
+exists, and that is a decision to make rather than a gap to wait out.
+
+The default is to plan to 2030. That is the year the European Union's
+high-risk deadline falls, the year Australia's national target falls, and
+the year after which NIST IR 8547 deprecates quantum-vulnerable
+algorithms. Three of the largest jurisdictions have converged on it
+without coordinating, which makes it the safest planning year for an
+organisation that has to answer to customers in several of them.
+
+Two things are then non-negotiable whatever the jurisdiction says: the
+certificate lifetime schedule, because the public web does not care where
+you are; and PCI DSS, if you touch card data, because your acquirer is
+not in your jurisdiction either.
+
+\section{What the region changes for the supplier question}
+
+National policy changes who you can buy from, as well as by when.
+Europe has the sovereignty thread: the Sovereign Tech Agency's funding
+of more than EUR 1 million for a Merkle Tree Certificate Authority at
+Let's Encrypt through the end of 2027, and a dense base of European
+suppliers in hardware and silicon, from IDEMIA, Thales, Crypto4A and
+CryptoNext to NXP, Infineon, Utimaco, SEALSQ and WISeKey. India has its own
+certification and hardware suppliers in eMudhra, JISA Softech, pQCee, QNu
+Labs and Quantum XChange. Singapore has Netrust and Arishti CyberTech.
+South Africa has Alumo and Cassava Technologies. The United Kingdom has
+PQShield, OQTAC and Quintessence Labs.
+
+The record does not say that a national programme requires you to buy
+nationally. What it does say is that in several jurisdictions the
+national programme is the only source of a tested implementation, and a
+tested implementation is worth more than a catalogue entry.
+
+\begin{keytakeaways}
+\item Policy is national and the dates differ. The European Union's high-risk
+deadline is 21 December 2030; the United States is 31 December 2030 for
+key establishment and 31 December 2031 for signatures; Australia is 2030;
+India is 2029; China is 2033.
+\item The European Union is closest to law: the NIS Cooperation Group
+roadmap of 11 June 2025, and COM(2026) 13, which would put the first
+explicit post-quantum requirement into directive text, although it is
+still a proposal.
+\item Two obligations cross every border and are already live: PCI DSS
+requirements 12.3.3 and 4.2.1.1, required since 31 March 2025, and the
+CA/Browser Forum lifetime schedule.
+\item Where a jurisdiction has published nothing, the default is to plan to
+2030, because the European Union, Australia and NIST IR 8547 have
+converged on it.
+\item Silence is not absence. For 46 of 54 African states there is no
+publicly verifiable post-quantum activity, which is a statement about
+announcements and not about deployments.
+\item National policy also shapes the supplier set, because in several
+jurisdictions the national programme is the only source of a tested
+implementation.
+\end{keytakeaways}
+
+\newpage

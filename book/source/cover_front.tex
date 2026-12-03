@@ -1,0 +1,92 @@
+% =====================================================================
+%  Front cover -- The PQC Survival Guide
+%  Typeset standalone at the 6 x 9 in trim, full bleed.
+% =====================================================================
+\documentclass{article}
+\usepackage[paperwidth=6in,paperheight=9in,margin=0pt]{geometry}
+\usepackage{fontspec}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+
+\setmainfont{Outfit}[
+  UprightFont={Outfit Regular}, BoldFont={Outfit Bold},
+  ItalicFont={Outfit Regular}, ItalicFeatures={FakeSlant=0.20},
+  BoldItalicFont={Outfit Bold}, BoldItalicFeatures={FakeSlant=0.20},
+  Ligatures={TeX}]
+\setsansfont{Outfit}[
+  UprightFont={Outfit Regular}, BoldFont={Outfit Bold},
+  ItalicFont={Outfit Regular}, ItalicFeatures={FakeSlant=0.20},
+  BoldItalicFont={Outfit Bold}, BoldItalicFeatures={FakeSlant=0.20},
+  Ligatures={TeX}]
+\setmonofont{DejaVu Sans Mono}[
+  UprightFont={DejaVu Sans Mono}, BoldFont={DejaVu Sans Mono Bold},
+  Ligatures={TeX}]
+
+\definecolor{ink}{HTML}{0B0E14}
+\definecolor{accent}{HTML}{6FD3E7}
+\definecolor{amber}{HTML}{E8A94E}
+\definecolor{txt}{HTML}{E8ECF2}
+\definecolor{dim}{HTML}{93A0B0}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+\begin{tikzpicture}[remember picture,overlay]
+  \node[anchor=south west,inner sep=0] at (current page.south west)
+    {\includegraphics[width=\paperwidth,height=\paperheight]{../figures/cover_front_art.jpg}};
+
+  \node[anchor=south west,inner sep=0,text=accent] at ([xshift=0.55in,yshift=8.42in]current page.south west)
+    {\fontsize{7.0}{8.4}\selectfont\sffamily\bfseries
+     \addfontfeatures{LetterSpace=18}A FIELD MANUAL FOR THE MIGRATION};
+
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=8.00in]current page.south west)
+    {\fontsize{27.5}{32}\selectfont\sffamily\bfseries THE PQC};
+
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=7.56in]current page.south west)
+    {\fontsize{27.5}{32}\selectfont\sffamily\bfseries SURVIVAL GUIDE};
+
+  \fill[accent] ([xshift=0.55in,yshift=6.98in]current page.south west)
+         rectangle ([xshift=5.45in,yshift=6.905in]current page.south west);
+
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=6.72in]current page.south west)
+    {\fontsize{9.2}{11.4}\selectfont\sffamily A practical, provider-specific, region-aware guide to migrating};
+
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=6.46in]current page.south west)
+    {\fontsize{9.2}{11.4}\selectfont\sffamily an enterprise from classical to post-quantum cryptography};
+
+  \node[anchor=south west,inner sep=0,text=amber] at ([xshift=0.55in,yshift=5.94in]current page.south west)
+    {\fontsize{8.4}{10.4}\selectfont\sffamily\itshape Three governments said three different things about the same};
+
+  \node[anchor=south west,inner sep=0,text=amber] at ([xshift=0.55in,yshift=5.70in]current page.south west)
+    {\fontsize{8.4}{10.4}\selectfont\sffamily\itshape mathematics. This book tells you what to do anyway.};
+
+  \node[anchor=south west,inner sep=0,text=accent] at ([xshift=0.55in,yshift=2.42in]current page.south west)
+    {\fontsize{8.2}{10}\selectfont\sffamily\bfseries The order of the work, the platform, and the national rule};
+
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=2.06in]current page.south west)
+    {\fontsize{12.4}{14.5}\selectfont\sffamily\bfseries GERALD ENRIQUE};
+
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=1.85in]current page.south west)
+    {\fontsize{12.4}{14.5}\selectfont\sffamily\bfseries NELSON MC KENZIE};
+
+  \fill[accent] ([xshift=0.55in,yshift=1.58in]current page.south west)
+         rectangle ([xshift=1.11in,yshift=1.602in]current page.south west);
+
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=1.28in]current page.south west)
+    {\fontsize{8.2}{11.6}\selectfont\sffamily \textcopyright\ 2026 Gerald Enrique Nelson Mc Kenzie};
+
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=1.06in]current page.south west)
+    {\fontsize{8.2}{11.6}\selectfont\sffamily Tico Internet LLC};
+
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=0.84in]current page.south west)
+    {\fontsize{8.2}{11.6}\selectfont\sffamily 2026 First Edition};
+
+  \node[anchor=south west,inner sep=0,text=txt] at ([xshift=0.55in,yshift=0.62in]current page.south west)
+    {\fontsize{8.2}{11.6}\selectfont\sffamily Apache License 2.0};
+
+  \node[anchor=south west,inner sep=0,text=accent] at ([xshift=0.55in,yshift=0.40in]current page.south west)
+    {\fontsize{8.2}{11.6}\selectfont\sffamily DOI 10.5281/zenodo.24787405};
+\end{tikzpicture}
+\end{document}

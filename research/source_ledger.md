@@ -1,5 +1,8 @@
 # Source ledger
 
+**The PQC Survival Guide** — Gerald Enrique Nelson Mc Kenzie, Tico Internet LLC, 2026 First Edition.
+DOI **10.5281/zenodo.24787405**. Apache License 2.0.
+
 Every source the book relies on, with its evidential class and the claim it supports. The classes:
 
 | Class | Meaning |

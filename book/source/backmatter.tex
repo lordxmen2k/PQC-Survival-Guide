@@ -1,0 +1,342 @@
+\chapter*{Epilogue}
+\addcontentsline{toc}{chapter}{Epilogue}
+
+Three governments said three different things about the same mathematics
+in the same week, and the most useful thing an organisation can take from
+that is not a severity. It is a sequence.
+
+Discover, assess, prioritise, migrate. That is the order every authority
+in this book converges on, and it is the order that survives the
+disagreement about severity, because it does not depend on severity.
+Whether the disclosures pose an immediate threat or a significant long-run
+one, the discovery work has to be done, the inventory has to exist, and
+the certificates have to be reissued on a schedule that is already
+running. None of that changes with the forecast.
+
+The second thing to take from it is that the migration is a discovery
+problem wearing an algorithm costume. Almost everything in this book that
+looks like a cryptography decision --- which algorithm, which parameter,
+which certificate --- turns out, on inspection, to be an inventory
+decision. The organisations that will be ready in 2031 will be the ones
+that knew in 2027 exactly where their cryptography was. The ones that
+bought a product in 2027 will be the ones still arguing about scope in
+2031.
+
+The third thing is that the deadline is yours. It comes from how long your
+data must stay secret, and you can write that number down this quarter,
+without forecasting anything about quantum computers. That is a rare
+property in a technology programme: the thing that determines the
+schedule is a thing you already know and have simply never written
+down.
+
+And the fourth is the smallest and the most useful. The edge is already
+post-quantum. Every major content delivery network negotiated a hybrid
+key exchange group by default before this book was written. For most
+organisations, the first three months of this programme are measurement,
+not procurement --- and a programme that starts with a measurement is a
+programme that gets funded.
+
+What is left is the part that was always yours: the certificates, the
+application code, and the long tail of devices that will still be running
+when the algorithm they were built with is no longer acceptable. There is
+no product for that part. There is only the work, and it starts with
+knowing what you own.
+
+\begin{scopebox}{Scope}
+What this book does not do, said plainly. It does not tell you what the
+undisclosed December 2026 discoveries were, because nobody outside three
+governments and eight companies knows, and a book that fills that gap with
+inference will be wrong in a way that damages every other chapter. It
+does not give you a per-enterprise cost, because no authoritative figure
+exists. It does not describe a completed migration by a regulated bank,
+because no published case study was found. And it does not cover DNS,
+email or code signing in depth, because those paths were not researched
+to the standard of the rest of this book and a plausible guess would have
+been worse than the omission.
+
+The full statement of what is not verified is in the source ledger shipped
+with this book, and the eight open gaps are listed there by name.
+\end{scopebox}
+
+\newpage
+
+% =====================================================================
+%  COLOPHON
+% =====================================================================
+\chapter*{Colophon}
+\addcontentsline{toc}{chapter}{Colophon}
+
+\thispagestyle{plain}
+\noindent
+{\sffamily\fontsize{9.6}{13.4}\selectfont\color{txt}
+\textbf{The PQC Survival Guide}\par
+\vspace{2pt}
+A practical, provider-specific, region-aware guide to migrating an
+enterprise from classical to post-quantum cryptography\par
+\vspace{12pt}
+\textbf{Author}\hfill Gerald Enrique Nelson Mc Kenzie\par
+\textbf{Publisher}\hfill Tico Internet LLC\par
+\textbf{Edition}\hfill 2026 First Edition\par
+\textbf{DOI}\hfill \bookDOI\par
+\textbf{Licence}\hfill Apache License 2.0\par
+\vspace{14pt}
+
+This book is published under the Apache License, Version 2.0. The complete
+licence text is available at \url{https://www.apache.org/licenses/LICENSE-2.0}.\par
+\vspace{10pt}
+
+The text is set in Outfit, with DejaVu Sans Mono for code and field names,
+and Fira Math for the mathematics. The typesetting is XeLaTeX with a hand-built
+index. Every figure is generated from named, inspectable inputs by a script
+shipped with the manuscript.\par
+\vspace{10pt}
+
+The research behind the book, with every source classified by its
+evidential weight, is carried in the accompanying repository at
+\url{https://github.com/lordxmen2k/PQC-Survival-Guide}, under the same
+licence.\par
+\vspace{10pt}
+
+Facts are current as of 3 December 2026. Deployment status in this field
+moves quickly; the dates in the text carry the date on which each was
+true. Claims that are vendor-reported, analyst forecast or second-hand are
+marked as such where they appear, because the difference between what is
+known and what is asserted is the difference between a useful book and a
+dangerous one.\par
+}
+\newpage
+
+% =====================================================================
+%  REFERENCES
+% =====================================================================
+\chapter*{References}
+\addcontentsline{toc}{chapter}{References}
+
+The list below is the primary and secondary record behind the book. Where
+a source is classified as secondary or second-hand in the accompanying
+source ledger, the text marks the claim as such at the point it is made.
+
+\begin{thebibliography}{99}
+\small
+
+\bibitem[ONCD, NSA and CISA (2026)]{ONCD2026}
+Office of the National Cyber Director, National Security Agency and Cybersecurity and Infrastructure Security Agency, \emph{Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities}, 2 December 2026. \url{https://www.cisa.gov/}
+
+\bibitem[NSA (2026a)]{NSA2026a}
+National Security Agency, \emph{NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems}, 2 December 2026. \url{https://www.nsa.gov/}
+
+\bibitem[NSA (2026b)]{NSA2026b}
+National Security Agency, \emph{Commercial National Security Algorithm Suite 2.0 and Quantum Computing Frequently Asked Questions}, Version 2.2, October 2026. \url{https://www.nsa.gov/}
+
+\bibitem[NIST (2026)]{NISTIR8547}
+National Institute of Standards and Technology, \emph{NIST IR 8547: Transition to Post-Quantum Cryptography Standards}, final, 27 October 2026, DOI 10.6028/NIST.IR.8547. \url{https://nvlpubs.nist.gov/}
+
+\bibitem[NIST (2020a)]{FIPS203}
+National Institute of Standards and Technology, \emph{FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard}, 2020. \url{https://doi.org/10.6028/NIST.FIPS.203}
+
+\bibitem[NIST (2020b)]{FIPS204}
+National Institute of Standards and Technology, \emph{FIPS 204: Module-Lattice-Based Digital Signature Standard}, 2020. \url{https://doi.org/10.6028/NIST.FIPS.204}
+
+\bibitem[NIST (2020c)]{FIPS205}
+National Institute of Standards and Technology, \emph{FIPS 205: Stateless Hash-Based Digital Signature Standard}, 2020. \url{https://doi.org/10.6028/NIST.FIPS.205}
+
+\bibitem[NIST (1994)]{FIPS199}
+National Institute of Standards and Technology, \emph{FIPS 199: Standards for Security Categorization of Federal Information and Information Systems}, 1994. \url{https://csrc.nist.gov/}
+
+\bibitem[White House (2026)]{EO14412}
+The White House, \emph{Executive Order 14412: Securing the Nation Against Advanced Cryptographic Attacks}, signed 22 June 2026. Federal Register Vol.~91, No.~121, pp.~38483--38486, DCPD202600417. \url{https://www.govinfo.gov/}
+
+\bibitem[OMB (2024)]{OMB2024}
+Office of Management and Budget, \emph{Report on Post-Quantum Cryptography}, July 2024, required by the Quantum Computing Cybersecurity Preparedness Act, Public Law 117-260, 6 U.S.C.~1526. \url{https://www.whitehouse.gov/}
+
+\bibitem[CISA (2023)]{CISA2023}
+Cybersecurity and Infrastructure Security Agency, National Security Agency and National Institute of Standards and Technology, \emph{Quantum-Readiness: Migration to Post-Quantum Cryptography}, 21 August 2023. \url{https://www.cisa.gov/}
+
+\bibitem[NCCoE (2026)]{NCCoE2026}
+National Cybersecurity Center of Excellence, \emph{Migration to Post-Quantum Cryptography} project and frequently asked questions. \url{https://www.nccoe.nist.gov/}
+
+\bibitem[Anthropic (2026a)]{Anthropic2026a}
+Anthropic, \emph{Joint statement on transition to post-quantum cryptography}, 2 December 2026. \url{https://www.anthropic.com/news}
+
+\bibitem[Anthropic (2026b)]{Anthropic2026b}
+Anthropic, \emph{Discovering cryptographic weaknesses with Claude}, 28 July 2026. \url{https://www.anthropic.com/news}
+
+\bibitem[Anthropic (2026c)]{Anthropic2026c}
+Anthropic, \emph{Galactic Quasi-Polynomial Quantum Algorithms for Integral and Module Lattices}, 30 November 2026, alphaXiv identifier \texttt{2611.quantum-algorithms-module-lattices}, with Lean 4 formalisation in \texttt{github.com/anthropics/formal-math}, commit \texttt{44431b0}.
+
+\bibitem[Zhou and others (2026)]{arXiv2612}
+Independent analysis, \emph{Thermodynamic limits of a quasi-polynomial quantum algorithm for module lattices}, arXiv:2612.02416, 1 December 2026. \url{https://arxiv.org/abs/2612.02416}
+
+\bibitem[IETF (2026a)]{RFC10024}
+Internet Engineering Task Force, \emph{Post-Quantum Hybrid ECDHE-MLKEM Key Agreement for TLSv1.3}, RFC 10024, August 2026. \url{https://www.rfc-editor.org/}
+
+\bibitem[IETF (2023)]{RFC9370}
+Internet Engineering Task Force, \emph{Multiple Key Exchanges in IKEv2}, RFC 9370, 2023. \url{https://www.rfc-editor.org/}
+
+\bibitem[IETF (2026b)]{draft-mlkem}
+Internet Engineering Task Force, \emph{draft-ietf-ipsecme-ikev2-mlkem: Post-Quantum Hybrid IKEv2}, an Internet-Draft, not published as an RFC. \url{https://datatracker.ietf.org/}
+
+\bibitem[IETF (2026c)]{draft-uta}
+Internet Engineering Task Force, \emph{draft-ietf-uta-pqc-app: Post-Quantum Cryptography Recommendations for TLS-based Applications}, an Internet-Draft. \url{https://datatracker.ietf.org/}
+
+\bibitem[Sidrops (2026a)]{draft-pqrpki}
+Internet Engineering Task Force, \emph{draft-li-sidrops-pqrpki: Post-Quantum Authentication for RPKI}, an Internet-Draft, July 2026.
+
+\bibitem[Sidrops (2026b)]{draft-pqc-rpki}
+Internet Engineering Task Force, \emph{draft-yoshikawa-sidrops-pqc-rpki: Post-Quantum Cryptography in RPKI}, an Internet-Draft, revised 2 November 2026.
+
+\bibitem[NIS Cooperation Group (2025)]{EIRoadmap}
+NIS Cooperation Group, \emph{Coordinated Implementation Roadmap for the Transition to Post-Quantum Cryptography}, Part 1, version 1.1, 11 June 2025, hosted by ENISA. \url{https://www.enisa.europa.eu/}
+
+\bibitem[European Commission (2026)]{COM2026}
+European Commission, \emph{COM(2026) 13}, proposal amending the NIS2 directive, 2026. \url{https://digital-strategy.ec.europa.eu/}
+
+\bibitem[European Commission (2024)]{EUPQC2024}
+European Commission, \emph{Recommendation on Post-Quantum Cryptography}, April 2024.
+
+\bibitem[NCSC (2026)]{NCSC2026}
+UK National Cyber Security Centre, \emph{Timelines for migration to post-quantum cryptography}. \url{https://www.ncsc.gov.uk/}
+
+\bibitem[Government of Canada (2026a)]{ITSM40001}
+Government of Canada, \emph{ITSM.40.001: Roadmap for Post-Quantum Cryptography Migration for the Government of Canada}, plans due April 2026. \url{https://ised-isde.canada.ca/}
+
+\bibitem[CFDIR (2026)]{CFDIR2026}
+Canadian Federal Cyber Defence Implementation Review, Quantum-Readiness Working Group, \emph{Framework for Estimating the Costs of Migrating to PQC}, version 01, 29 June 2026.
+
+\bibitem[ACSC (2026)]{ACSC2026}
+Australian Cyber Security Centre, \emph{Information Security Manual}, September 2026.
+
+\bibitem[CSA (2026)]{CSA2026}
+Cyber Security Agency of Singapore, \emph{Quantum-Safe Migration Handbook}, version 1, and \emph{Quantum Readiness Index}, version 1.0, 16 July 2026.
+
+\bibitem[UAE CSC and ATRC (2026)]{UAE2026}
+UAE Cyber Security Council and Advanced Technology Research Council, national post-quantum transition agreement, 11 May 2026. \url{https://www.atrc.gov.ae/}
+
+\bibitem[SITG (2026)]{SITG2026}
+SITG-Consulting, \emph{Africa's Post-Quantum Readiness 2026}, 54-state assessment, published on Zenodo.
+
+\bibitem[CCAPAC (2026)]{CCAPAC2026}
+CCAPAC, \emph{Annual Report 2026: Quantum Readiness in Asia}. \url{https://ccapac.asia/}
+
+\bibitem[Entrust and Ponemon (2026)]{Entrust2026}
+Entrust and Ponemon Institute, \emph{2026 Global State of Post-Quantum and Cryptographic Security Trends}, 27 January 2026, 4,149 respondents.
+
+\bibitem[Keyfactor (2026)]{Keyfactor2026}
+Keyfactor, research on the number of managed keys and certificates and on certificate-caused outages. Second-hand in this book; to be verified against the original study.
+
+\bibitem[DigiCert and Ponemon (2025)]{DigiCertPonemon2025}
+DigiCert and Ponemon Institute, financial services study, January 2025. Second-hand in this book; to be verified against the original study.
+
+\bibitem[AWS (2026)]{AWS2026}
+Amazon Web Services, post-quantum cryptography pages and the Post-Quantum Cryptography Confidentiality Readiness table. \url{https://aws.amazon.com/security/post-quantum-cryptography/}
+
+\bibitem[Microsoft (2026)]{Microsoft2026}
+Microsoft, post-quantum cryptography documentation and the Quantum Safe Program announcements, including the 30 June 2026 acceleration from 2033 to 2029. \url{https://learn.microsoft.com/}
+
+\bibitem[Google Cloud (2026)]{Google2026}
+Google Cloud, \emph{PQC in Plaintext: Google's post-quantum cryptography roadmap}, 11 August 2026, and the load balancing documentation on post-quantum key exchange. \url{https://cloud.google.com/blog/}
+
+\bibitem[Oracle (2026)]{Oracle2026}
+Oracle, \emph{Certificate Best Practices for 2026 and Beyond}, 18 June 2026, and the OCI Key Management, OCI Vault and Key Vault product documentation. \url{https://www.oracle.com/}
+
+\bibitem[Thales (2026)]{Thales2026}
+Thales, \emph{CipherTrust Manager} documentation, version 2.20, last updated 23 November 2026.
+
+\bibitem[Cloudflare (2026)]{Cloudflare2026}
+Cloudflare, post-quantum cryptography documentation and the Radar origin-readiness dataset. \url{https://developers.cloudflare.com/ssl/post-quantum-cryptography/}
+
+\bibitem[Let's Encrypt (2026a)]{LE2026a}
+Let's Encrypt, \emph{A Post-Quantum Future for Let's Encrypt}, 3 June 2026. \url{https://letsencrypt.org/}
+
+\bibitem[Let's Encrypt (2026b)]{LE2026b}
+Let's Encrypt, blog announcement of more than one million euro from the Sovereign Tech Agency for a Merkle Tree Certificate Authority, 5 November 2026. \url{https://letsencrypt.org/}
+
+\bibitem[DigiCert (2026)]{DigiCert2026}
+DigiCert, ML-DSA in Private CA and Trust Lifecycle Manager, and hardware security module requirements for ML-DSA and SLH-DSA. \url{https://docs.digicert.com/}
+
+\bibitem[postquantumfield (2026)]{PQF2026}
+postquantumfield.com, certificate authority comparison, 30 September 2026. Secondary.
+
+\bibitem[Red Sift (2026)]{RedSift2026}
+Red Sift, signature size analysis and the 14.5 kilobyte initial congestion window. Secondary.
+
+\bibitem[arXiv (2026)]{arXiv2604}
+\emph{Network Impact of Post-Quantum Certificate Chain Sizes on Time to First Byte}, arXiv:2604.24869. \url{https://arxiv.org/abs/2604.24869}
+
+\bibitem[CABF (2026)]{CABF2026}
+CA/Browser Forum, certificate lifetime schedule: 200 days from 15 March 2026, 100 days from 15 March 2027, 47 days from 15 March 2029.
+
+\bibitem[pqprobe (2026)]{pqprobe2026}
+pqprobe.com, quarterly vendor scorecards, Q2 and Q3 2026. Secondary.
+
+\bibitem[Elisity (2026)]{Elisity2026}
+Elisity, vendor taxonomy for post-quantum migration tooling, 1 November 2026. Secondary.
+
+\bibitem[Marks (2026)]{QM2026}
+quantumgateway.foundation, global post-quantum efforts map, updated November 2026. Secondary. \url{https://quantumnetwork.foundation/}
+
+\bibitem[Market report (2026a)]{MarketServices}
+Post-quantum cryptography migration services market report, 27 October 2026. Vendor analyst forecast; not an authoritative per-enterprise cost figure.
+
+\bibitem[Market report (2026b)]{MarketOverall}
+Wider post-quantum cryptography market report, October 2026. Vendor analyst forecast of a different market from the entry above.
+
+\end{thebibliography}
+
+\newpage
+
+% =====================================================================
+%  FURTHER READING
+% =====================================================================
+\chapter*{Further Reading}
+\addcontentsline{toc}{chapter}{Further Reading}
+
+The references above are the ones the book leans on. These are the places
+to go next, in the order they are worth your time.
+
+\begin{enumerate}
+\item \textbf{The NIST transition roadmap.} NIST IR 8547 is the reference
+point for the deprecation and disallowance dates, the list of vulnerable and
+post-quantum algorithms, and the treatment of symmetric cryptography. Read
+it once, in full, and keep it open.
+
+\item \textbf{Your own national instrument.} The instruments differ by
+jurisdiction and the difference is not cosmetic: the EU roadmap names
+critical infrastructure and finance as high-risk use cases with a date,
+the United Kingdom's timelines are indicative, and PCI DSS is contractual
+and already live. Chapter 4 sets them side by side; pick the one that
+binds you and read it properly.
+
+\item \textbf{The provider documents for your platform.} Part II of this
+book is a map, and maps go out of date. The AWS readiness table, the
+Google Cloud roadmap, the Microsoft post-quantum documentation and the
+Oracle certificate guidance are the four that carry the most detail, and
+all four are dated in the text so you can tell how fresh your copy of
+this book is.
+
+\item \textbf{Cloudflare's radar dataset.} It is the only published
+per-property measurement of origin readiness, and the mechanism is worth
+copying: a per-property field in a log pipeline that you can query. If you
+want to measure your own estate the same way, start there.
+
+\item \textbf{The CryptanalysisBench work.} It came out of Anthropic's
+July 2026 collaboration with ETH Zurich, Tel Aviv University and TU
+Berlin, and it exists because model-assisted cryptanalysis is now a
+measurable activity rather than a speculative one. If you want to know
+what the rate of discovery looks like, this is where the answer is being
+written.
+
+\item \textbf{The NIST pilot.} It completes on 31 December 2027 and it
+is the first real-world data on what a working migration costs. When it
+lands, it will replace the planning assumption in Chapter 3 with a
+measured figure, and this book will be out of date in exactly the way
+that matters most.
+\end{enumerate}
+
+\newpage
+
+% =====================================================================
+%  INDEX
+% =====================================================================
+\printindex
+\newpage

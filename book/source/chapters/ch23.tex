@@ -1,0 +1,212 @@
+\chapter{Sequencing: The Order That Buys Time}
+\label{ch:sequencing}
+
+The migration is a discovery problem wearing an algorithm costume, and the
+speed comes from sequencing the easy edge first to buy time for the origin
+and the application layer --- not from a product. This chapter is the one
+that decides whether your programme finishes inside its deadline.
+
+\begin{scopebox}{Scope}
+This chapter is about the order of work. It does not tell you how to do
+any of the work, which is Part III, and it does not tell you how to fund
+it, which is Chapter 27.
+\end{scopebox}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig_three_layers.pdf}
+\caption{The three layers, and the state of each. The application layer is the one no vendor can fix for you.\label{fig:three-layers}}
+\end{figure}
+
+\section{Why difficulty is not uniform}
+
+Most people picture a cryptographic estate as one thing. It is three, and
+they are not equally hard. That is the observation the whole programme
+rests on, and it is the reason a migration can be made cheap at the front
+and expensive at the back without either part being optional.
+
+\begin{table}[htbp]
+\centering
+\caption{The three layers, their state in December 2026, and what is hard
+about each.\label{tab:three-layers}}
+\small
+\begin{tabularx}{\textwidth}{L{0.17\textwidth} L{0.20\textwidth} L{0.19\textwidth} X}
+\toprule
+Layer & What lives here & State & The hard part \\ \midrule
+Network and edge & TLS terminators, VPNs, IPsec, load balancers, CDNs,
+web application firewalls, firewalls & \textbf{Largely done} where you buy
+a managed edge; \textbf{stalled} where you run the appliance & Appliance
+firmware cadence, and the pre-RFC IKEv2 identifiers \\
+Systems and platform & Kubernetes control plane, service mesh, CI/CD, image
+signing, key management, databases & \textbf{Mixed}. Control planes are
+often already hybrid; meshes and signing usually are not & Orchestrators
+with embedded cryptographic assumptions, and certificate issuance pipelines \\
+Application and code & Your libraries, hand-rolled cryptography, tokens,
+signing, bulk data encryption, proprietary protocols & \textbf{Largely
+untouched} & Hardcoded algorithm identifiers, long-lived data, and no agility
+\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Two findings from the research make this concrete rather than rhetorical.
+First, the network layer is nearly solved at the managed edge and unsolved
+in the appliance: Cloudflare, AWS CloudFront, Google Front End, Azure Front
+Door and Akamai all negotiate \fld{X25519MLKEM768} at the edge today, and
+the major firewall vendors shipped production post-quantum support across
+2025 and 2026 --- but the origin behind the edge typically does not.
+
+Second, the application layer is where a century of accumulated assumptions
+live, and it is the layer no vendor can fix for you. That is why the
+scenario ladder in Part III earns its keep: the work in Chapter 17 is not
+Chapter 16 with more words, it is a different problem.
+
+\section{The five phases}
+
+\begin{table}[htbp]
+\centering
+\caption{The sequence. Each phase has an entry condition and an exit
+condition, because a phase without an exit condition never ends.\label{tab:sequence}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.12\textwidth} L{0.26\textwidth} X}
+\toprule
+Phase & Content & Entry and exit \\ \midrule
+0. Baseline & Measure what is true today: the negotiated group on every
+public endpoint, the certificate algorithm on every endpoint, the hybrid
+fraction in the logs. & Entry: none. Exit: a number, a date, and a method
+that can be repeated. \\
+1. Edge & Turn on what is already available at the edge: CloudFront,
+Front Door, Google Front End, Akamai. Confirm the client side too. &
+Entry: phase 0. Exit: the measured hybrid fraction at the edge, which
+should be near one. \\
+2. Origin & Enable the post-quantum TLS policy on the load balancers and
+the origin servers, and upgrade the client-side components so they offer
+the hybrid group. & Entry: phase 1. Exit: the measured hybrid fraction
+at the origin, measured on the origin's side and not the edge's. \\
+3. Certificates & Fix the renewal pipeline first, because the lifetime
+compression demands it regardless of post-quantum. Then migrate the private
+PKI, which does not wait on the public standard. & Entry: phase 2. Exit: a
+renewal pipeline that reissues at the required cadence, and a private PKI
+capable of issuing post-quantum certificates. \\
+4. Platform and application & The systems layer: control planes, meshes,
+signing. Then the application layer: libraries, hand-rolled cryptography,
+data at rest. & Entry: phase 3. Exit: an inventory with no unowned
+quantum-vulnerable assets above the risk threshold. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{trapbox}{Trap: starting at the application layer}
+The intuitive place to start is the cryptography you control, in your own
+code. It is also the slowest place to start, because nothing is finished
+until the platform underneath it can offer a post-quantum key, and no
+vendor will give you an application library for an algorithm their platform
+cannot negotiate.
+
+The edge phase is days of work and costs almost nothing, and it converts
+the programme from \emph{``a project we might start''} to \emph{``a project
+we are running''}. It also produces the first measurement, which is what
+makes the remaining phases fundable.
+\end{trapbox}
+
+\section{Why certificates come before the application layer}
+
+This is the sequencing judgement most likely to be argued with, so here is
+the reasoning.
+
+\textbf{The certificate work is not blocked, it is just dated.} The public
+web PKI has no generally available post-quantum certificates yet, so that
+part of the work genuinely cannot be finished. But two adjacent things can:
+the renewal pipeline, because the CA/Browser Forum lifetime compression
+requires it whether or not post-quantum arrives; and the private PKI,
+because AD CS on Windows Server 2025 can issue ML-DSA certificates, because
+DigiCert supports ML-DSA in Private CA and Trust Lifecycle Manager, and
+because Google Cloud's private certificate authority support is scheduled
+for 2027.
+
+\textbf{The application layer is blocked on the platform.} You cannot write
+a post-quantum signing path into a service mesh that will not issue a
+post-quantum certificate, and you cannot ask your cloud provider's key
+management service for an ML-DSA key it does not yet have in every region.
+The application work has the longest lead time of anything in the
+programme, so it must start first to finish last.
+
+\textbf{And it is the part nobody can buy.} No vendor can reach into your
+source code. That is precisely why it needs the longest runway, and why
+starting it before the platform work is the only way it finishes in time.
+
+\begin{workedbox}{Worked example: eighteen months, mid-size organisation}
+A mid-market organisation with 200 systems, one datacentre, two clouds and
+a regulatory deadline of 2031 for signatures. The numbers below are this
+book's planning assumption, not a published figure, and they are shown
+with their inputs so you can adjust them.
+
+\textbf{Months 1 to 2 --- baseline and lifetime.} Write the data lifetime
+table for the twenty systems that matter most. Run the forced handshake
+across the public endpoint list. Record the certificate algorithm on each.
+Result: a number for the hybrid fraction at the edge (expected: high, and
+this confirms the edge is doing its job) and a number for the origin
+(expected: close to zero, because nobody has configured it).
+
+\textbf{Months 2 to 3 --- the edge, confirmed.} Verify that the content
+delivery network is negotiating the hybrid group for the properties you
+own. This is usually a one-hour exercise, because the default is already
+on. The value of doing it is the measurement, not the change.
+
+\textbf{Months 3 to 5 --- the origin.} Apply the post-quantum TLS policy to
+every load balancer listener. Upgrade the client-side components: the
+Secrets Manager agent, the Lambda extension, the CSI driver, and the
+application HTTP clients. Then measure again, on the origin's side this
+time. This is where the first real work is, and it is where the client
+upgrade surprises live.
+
+\textbf{Months 5 to 12 --- certificates, in two tracks.} Track one: fix
+the renewal pipeline, because 100-day lifetimes arrive on 15 March 2027 and
+the pipeline has to exist before then. Track two: the private PKI, on the
+platform's own timetable --- ML-DSA issuance in AD CS, or in a private
+authority from a commercial provider. The public web certificates wait for
+the Merkle Tree Certificate path, and waiting is the correct decision,
+not a failure of nerve.
+
+\textbf{Months 9 to 18 --- platform, then application.} Start the systems
+layer: control planes, the mesh, image signing. Start the application
+layer in parallel, not after, because it has the longest lead time and it
+cannot be compressed. Every library with a hardcoded algorithm identifier
+found in the inventory gets a ticket, and the tickets get worked in the
+order the inventory ranked them.
+
+\textbf{What is true at month 18.} The public edge and the origins are
+negotiating hybrid groups, measured. The renewal pipeline handles the
+compressed lifetimes. The private PKI issues post-quantum certificates. The
+application layer is halfway through its longest queue. The public web
+certificates are still classical, because no certificate authority generally
+issues browser-trusted post-quantum certificates --- and the programme
+is not blocked by that, because the browser-trusted certificate was never
+the thing that protects the data with a fifteen-year secrecy requirement.
+\end{workedbox}
+
+\section{The rule}
+
+\begin{takeaway}{The sequencing rule}
+Always be working on the cheapest available item that unlocks the most.
+When two things are both possible, take the one that is free, then take
+the one that removes a dependency for the next one. Never take the one that
+requires somebody else's release date, unless it is on the critical path
+and nothing else can be done while you wait.
+\end{takeaway}
+
+\begin{keytakeaways}
+\item The edge is already done; the origin is not. That gap is the whole
+remaining workload in the network layer, and it is weeks, not years.
+\item Certificates come before the application layer, not after. The
+renewal pipeline is needed regardless, and the application layer has the
+longest lead time and cannot be compressed.
+\item The application layer is the only layer no vendor can fix for you,
+which is exactly why it needs the longest runway.
+\item Every phase has an entry condition and an exit condition. A phase
+without an exit condition never ends.
+\item The rule: the cheapest available item that unlocks the most. When in
+doubt, take the measurement.
+\end{keytakeaways}
+
+\newpage

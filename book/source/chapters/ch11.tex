@@ -1,0 +1,251 @@
+\chapter{The Managed Edge and CDN Tier: Akamai, Fastly, NetScaler and the Rest}
+\label{ch:managed-edge}
+
+Most of the internet is fronted by a content delivery network that somebody
+else runs. That is good news for the first hop of a migration, and it is
+bad news for your planning, because the tier is uneven: one vendor has
+published a dated status, one has published nothing at all, and the
+method that works for all of them does not live in any vendor's console.
+
+\begin{scopebox}{Scope}
+This chapter covers the managed edge and CDN tier other than Cloudflare,
+which is Chapter 10: Akamai, Fastly, NetScaler and the rest of the managed
+platforms. It does not cover the appliances you operate yourself, which is
+Chapter 12; the hyperscaler edges, which are Chapters 6 to 9; or the origin
+stacks behind the edge, which are Part III.
+\end{scopebox}
+
+\section{What the record settles, and what it does not}
+
+The public record for this tier is uneven, and pretending otherwise is how
+organisations build a plan on an advertisement. Table \ref{tab:managed-tier}
+is the whole of it.
+
+\begin{table}[htbp]
+\centering
+\caption{The managed edge and CDN tier, as the public record stands at
+December 2026. The middle column is what a vendor or a third party has
+published; the right column is what you do with the gap.\label{tab:managed-tier}}
+\small
+\begin{tabularx}{\textwidth}{L{0.17\textwidth} L{0.39\textwidth} X}
+\toprule
+Vendor & What the record says & What you do \\
+\midrule
+Cloudflare & Hybrid key agreement on every proxied domain, and the only
+per-property measurement in the industry & Nothing at the edge. Measure
+the zone, then fix the origin. Chapter 10. \\
+Akamai & Hybrid PQC X25519MLKEM768 generally available end to end since
+August 2026, on by default client-to-edge and Akamai-to-Akamai & Run the
+two probes below. The statement covers the first two hops, not the last
+one. \\
+Fastly & Named as a managed-edge vendor in the public record. No dated
+status and no measurement field was found & Treat the edge as classical
+until a probe says otherwise. \\
+NetScaler & Listed among the network products that are shipping. No
+version, no date and no measurement field in the record & Treat it as an
+appliance and use the method in Chapter 12. \\
+AWS, Azure, Google Cloud, Oracle & Managed edges with hybrid key
+agreement on by default; the regional load balancers need a policy & One
+policy on the regional tier. Chapters 6 to 9. \\
+IBM, Alibaba Cloud, Tencent, Huawei & Named in the managed-platform tier.
+No post-quantum status published in the record & Treat as classical until
+probed. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{evidencebox}{Evidence note}
+The Akamai statement is a vendor claim: hybrid PQC X25519MLKEM768
+generally available end to end since August 2026, on by default for
+client-to-edge and for Akamai-to-Akamai. Nothing in the record measures it
+the way Cloudflare measures itself, and no per-property measurement field
+was found for any vendor in this tier except Cloudflare. Treat the claim
+as a claim until a probe confirms it on your own hostname.
+\end{evidencebox}
+
+The Akamai statement has two halves, and the second is the more interesting
+one. Client-to-edge covers the hop from the visitor's browser to the
+nearest Akamai server. Akamai-to-Akamai covers the hop across Akamai's own
+backbone, where the traffic is handed from one edge node to another.
+Neither half is the hop that matters most: the last one, from the edge to
+your origin server, where your data is. That hop is negotiated by
+\emph{your} origin's TLS stack, not by the vendor's, which means it is
+the one part of this tier you can fix without anyone's permission.
+
+\section{The trap: termination and pass-through are different products}
+
+\begin{trapbox}{The trap: the CDN may not be there at all}
+A CDN that terminates TLS ends the visitor's connection at the edge and
+opens a second, separate connection to your origin. A CDN in pass-through
+mode lets the visitor's connection run to your origin untouched. The same
+product line sells both.
+
+The consequence for a migration is large. In pass-through mode the visitor's
+hybrid handshake reaches your origin directly, so nothing at the edge can
+help you and nothing at the edge can hide you: the certificate the browser
+validates is yours, and so is the obligation to serve a post-quantum key
+exchange. In termination mode the visitor's half of the connection is
+protected by the vendor while the edge-to-origin half is yours to fix.
+
+Check which one you have before you change anything. The test is the
+certificate: if the visitor sees your own certificate rather than a vendor
+certificate, the traffic is passing through.
+\end{trapbox}
+
+\section{Measure the tier yourself}
+
+Every vendor in this tier can be measured the same way, from outside your
+network, with one command. No dashboard, no vendor account, no contract.
+
+\begin{workedbox}{Worked example: does the CDN do anything for you?}
+
+\textbf{Step 1. Probe the public hostname.} Run this from a host outside
+your network, against the name your customers use:
+
+{\footnotesize
+\begin{Verbatim}
+    $ openssl s_client -groups X25519MLKEM768 \
+        -connect www.example.com:443 </dev/null 2>&1 \
+        | grep 'Negotiated TLS1.3 group'
+    Negotiated TLS1.3 group: X25519MLKEM768
+\end{Verbatim}
+}
+
+Success is the hybrid group. Failure is X25519, which means the edge did
+not offer the hybrid group to this client and the visitor fell back to a
+classical handshake. The usual causes are a cipher policy that lists the
+hybrid group second, or an edge release that predates it.
+
+\textbf{Step 2. Probe the origin.} Same command, against the hostname on
+your origin certificate, from a host that can reach it:
+
+{\footnotesize
+\begin{Verbatim}
+    $ openssl s_client -groups X25519MLKEM768 \
+        -connect origin.example.com:443 </dev/null 2>&1 \
+        | grep 'Negotiated TLS1.3 group'
+    Negotiated TLS1.3 group: X25519
+\end{Verbatim}
+}
+
+\textbf{Step 3. Read the two lines together.} Four outcomes, four
+decisions. Table \ref{tab:probe-pair} sets them out. In short: a hybrid
+result at both hosts means this tier is done for you; a hybrid result at the
+public host and a classical result at the origin means the edge is working
+and the origin is not; a classical result at the public host means you go
+back to the cipher policy; and a hybrid result at the origin with a classical
+one at the public host means the CDN is passing traffic through.
+
+\textbf{Step 4. Account for the bytes.} A hybrid negotiation changes the
+size of the handshake, and the change is visible. The ClientHello key
+share goes from 32 bytes to 1,216 bytes, which is the 32-byte X25519 share
+plus the 1,184-byte ML-KEM-768 public key. The ServerHello goes from 32
+bytes to 1,120 bytes, which is the 32-byte X25519 share plus the 1,088-byte
+ML-KEM ciphertext. To watch it:
+
+{\footnotesize
+\begin{Verbatim}
+    $ openssl s_client -groups X25519MLKEM768 \
+        -connect www.example.com:443 -msg -tlsextdebug
+\end{Verbatim}
+}
+
+A hybrid negotiation shows a key exchange length of about 1,200 bytes. A
+classical one shows 32 bytes. That difference is the visible proof that
+both secrets went into the session key rather than one.
+
+\textbf{Step 5. Keep it running.} Run both probes on a schedule, from a
+second network, and alert on the classical value. A vendor can change a
+cipher policy, a certificate can be reissued onto a new edge configuration,
+and a hostname can be repointed. All three changes are invisible from
+inside the estate.
+\end{workedbox}
+
+\begin{table}[htbp]
+\centering
+\caption{What the two probes mean. The four combinations are the four
+outcomes you can get, and each one has one action.~label{tab:probe-pair}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.19\textwidth} L{0.19\textwidth} X}
+\toprule
+At the public host & At the origin & What it means \\
+\midrule
+Hybrid & Hybrid & Both hops protected. Nothing to do in this tier. \\
+Hybrid & Classical & The edge is working and the origin is not. This is the
+common case, and it is the finding in Chapter 10. \\
+Classical & Hybrid & The CDN is in pass-through mode, or the public name
+resolves straight to the origin. The visitor is protected end to end, and
+your certificate is the one the browser validates. \\
+Classical & Classical & Nothing in this tier is post-quantum for this client.
+Correct the cipher policy, then re-probe. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Three questions for a vendor whose record is silent}
+
+Fastly, NetScaler and the long tail of managed platforms have no dated
+post-quantum status in the public record for this book. That is a gap in
+the record, not a verdict on the product, and the gap is closed with three
+questions rather than with a wait.
+
+\textbf{Question one: does the client-to-edge hop offer the hybrid group}
+by default? Probe the public hostname, as in Step 1. Default if the record
+is silent: assume it does not, and treat the edge as classical until the
+probe says otherwise.
+
+\textbf{Question two: does the edge-to-origin hop offer it?} You do not
+need the vendor for this. The edge-to-origin hop is negotiated by your
+origin's TLS library, so the check runs on your own host: read the OpenSSL
+version, read the group list, and look for X25519MLKEM768. OpenSSL 3.5 or
+later is the floor. Default if the record is silent: assume the origin is
+classical, and schedule the change.
+
+\textbf{Question three: is there a per-property measurement field?} Only
+Cloudflare in this tier publishes one. Default if the record is silent:
+there is no field, so the two probes in Step 1 and Step 2 are your
+measurement, and they belong in monitoring rather than in a one-off check.
+
+\begin{contextbox}{Context note}
+The third question matters because of what happened in the network tier.
+A third-party scorecard scanned eleven products whose vendor material
+claimed deployed post-quantum key exchange and found that nine negotiated
+ML-KEM by default on every host it scanned, with every post-quantum
+negotiation being X25519MLKEM768. A feature matrix and a deployed default
+are different claims, and only the second one protects you. The probe
+above is how you tell which one you have bought.
+\end{contextbox}
+
+\section{The shape of this tier in one line}
+
+The MITRE capability assessment found post-quantum key establishment in
+general release in five of the six categories where it applies: web
+browsers, web servers, VPN and network encryption, public key
+infrastructure and certificate authority management, and cloud service
+connectivity. Signatures were in general release in only two.
+
+That is the whole of the migration in one sentence. Key exchange is a
+network-layer problem and in this tier it is largely solved. Signatures
+are a certificate problem and they are not. Chapter 13 is where that
+bottleneck lives.
+
+\begin{keytakeaways}
+\item The managed edge tier is uneven. Akamai has published a dated status
+(hybrid X25519MLKEM768, end to end, since August 2026, on by default
+client-to-edge and Akamai-to-Akamai). Fastly, NetScaler and the long tail
+have published nothing this book could find.
+\item A published status is a vendor claim. Probe your own hostname; the
+command is the same for every vendor and needs no account.
+\item Two probes, two decisions: the public hostname tells you about the
+first hop, the origin hostname tells you about the hop where the data is.
+The second is negotiated by your own origin and is yours to fix.
+\item Know whether your CDN terminates or passes through. In pass-through
+mode the visitor's handshake reaches your origin and your certificate is
+the one the browser validates.
+\item Where the record is silent, the default is classical until a probe
+says otherwise, and the measurement is the probe on a schedule.
+\item Key exchange in this tier is largely done. Signatures are not, and
+that is where the remaining constraint lives.
+\end{keytakeaways}
+
+\newpage

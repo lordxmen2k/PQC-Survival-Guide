@@ -1,0 +1,262 @@
+% =====================================================================
+%  Front matter
+% =====================================================================
+
+% ---- Half title ---------------------------------------------------------
+\thispagestyle{empty}
+\null
+\vfill
+\begin{center}
+  {\sffamily\bfseries\fontsize{20}{24}\selectfont\color{txt}\bookTitle\par}
+  \vspace{12pt}
+  {\sffamily\fontsize{10.6}{13}\selectfont\color{txtdim}\bookSubtitle\par}
+\end{center}
+\vfill
+\null
+\newpage
+
+% ---- Title page ---------------------------------------------------------
+\thispagestyle{empty}
+\null
+\vfill
+\begin{center}
+  {\ttfamily\fontsize{8.4}{10}\selectfont\color{accent}\MakeUppercase{Tico Internet LLC}\par}
+  \vspace{22pt}
+  {\sffamily\bfseries\fontsize{26}{30}\selectfont\color{txt}\bookTitle\par}
+  \vspace{14pt}
+  {\sffamily\fontsize{11.4}{14.5}\selectfont\color{txtdim}\bookSubtitle\par}
+  \vspace{30pt}
+  {\textcolor{accent}{\rule{1.9in}{1.2pt}}\par}
+  \vspace{22pt}
+  {\sffamily\fontsize{12.4}{15}\selectfont\color{txt}\bookAuthor\par}
+  \vspace{8pt}
+  {\ttfamily\fontsize{9.4}{12}\selectfont\color{txtdim}\bookEdition\par}
+  \vspace{8pt}
+  {\ttfamily\fontsize{9.4}{12}\selectfont\color{txtdim}DOI \bookDOI\par}
+\end{center}
+\vfill
+\null
+\newpage
+
+% ---- Copyright page -----------------------------------------------------
+\thispagestyle{plain}
+\noindent
+{\sffamily\fontsize{9.4}{13}\selectfont\color{txt}
+\textbf{Copyright}\hfill\bookCopyright\par
+\vspace{10pt}
+\textbf{Publisher}\hfill\bookImprint\par
+\textbf{Edition}\hfill\bookEdition\par
+\textbf{Licence}\hfill\bookLicense\par
+\textbf{DOI}\hfill\bookDOI\par
+\vspace{16pt}
+
+\noindent
+This book is published under the Apache License, Version 2.0. The complete licence
+text is available at \url{https://www.apache.org/licenses/LICENSE-2.0}.\par
+\vspace{12pt}
+
+\noindent
+\textbf{Public content notice.} The content of this book is public and
+non-classified. Every fact, figure, measurement and quotation presented here is
+drawn from published and openly available sources \textemdash{} peer-reviewed
+papers, government technical reports and agency statements, official vendor
+documentation, and institutional press releases \textemdash{} each identified in
+the source ledger and, where the claim is load-bearing, cited in the text with
+its primary reference and its date. Nothing in this volume is derived from
+restricted, proprietary or export-controlled material. It is published under an
+open licence for free educational and research use.\par
+\vspace{12pt}
+
+\noindent
+\textbf{Scope and safety.} The procedures in this book change how real systems
+behave: they enable new key-exchange algorithms, they change the bytes on the
+wire, and they change the size of certificates. Chapter 16 changes a working web
+server's TLS configuration and is written to be reversible. The trap notes placed
+before each risky step are part of the instruction, not commentary; a step that
+carries a trap note is a step that can break a production system if it is run
+without reading the note first. This book is not a substitute for the
+configuration reference of the platform it names. Where the book gives a value,
+the value is the one to use; where it gives a range, the range is the state of
+the public record.\par
+\vspace{12pt}
+
+\noindent
+\textbf{Facts current as of} \bookFactsDate. Deployment status moves quickly in
+this field: the edge reachability figure in Chapter 1 was measured in 2026 and
+will be wrong within months. The dates, deadlines and platform status tables
+carry the date on which each was true. Where a source is a vendor statement
+rather than an independent measurement, the text says so.\par
+\vspace{12pt}
+
+\noindent
+\textbf{Reproduction and verification.} Every figure in this book is generated
+from named, inspectable inputs by a script carried with the manuscript. The
+verification gates that check the manuscript for the rules stated in the
+preface are shipped with it, and the scenario library that the procedure
+chapters draw on is carried in full.\par
+\vspace{12pt}
+
+\noindent
+\textbf{Notation.} Plain-text commands and field names are set in a
+monospaced face. A \fld{field name} is a literal value you type. A
+\cmd{command} is a command you run. Cryptographic algorithm names are set in
+small capitals where they are the standard's own name. Percentages are given
+to the precision the source supports and no further.\par
+}
+\newpage
+
+% ---- Epigraph -----------------------------------------------------------
+\thispagestyle{empty}
+\null
+\vfill
+\begin{center}
+\begin{minipage}{0.80\textwidth}
+\centering
+\begin{epigraph}
+The deadline comes from how long your data must stay secret, not from when a
+quantum computer arrives. Every date in this book follows from that.
+\end{epigraph}
+\end{minipage}
+\end{center}
+\vfill
+\null
+\newpage
+
+% ---- Contents -----------------------------------------------------------
+\pagenumbering{roman}
+\setcounter{page}{1}
+\tableofcontents
+\newpage
+
+% ---- List of figures ----------------------------------------------------
+\listoffigures
+\newpage
+
+% ---- List of tables -----------------------------------------------------
+\listoftables
+\newpage
+% ---- Preface -----------------------------------------------------------
+\chapter*{Preface}
+\addcontentsline{toc}{chapter}{Preface}
+
+There was a week in late November 2026 when the question of post-quantum
+cryptography changed shape, and this book exists because of it.
+
+On 30 November, Anthropic released four theoretical papers on lattice
+cryptography, formalised with Lean 4 proofs, describing a
+quasi-polynomial quantum algorithm for Module-LWE --- the problem underneath
+ML-KEM and ML-DSA, the two NIST standards that most of the world is
+already planning to adopt. The result is asymptotic. At real key sizes it
+remains, in Anthropic's own words, dramatically slower than the methods
+that already exist. No deployed system is broken by it.
+
+Then, on 2 December, three things happened in one day. The NSA advised
+owners of national security systems to accelerate the transition immediately,
+calling the threat significant and warning that adversaries are already
+collecting encrypted information to decrypt later. The Office of the
+National Cyber Director, the NSA and CISA published a joint statement
+saying the same advances do \emph{not} present an immediate and widespread
+threat. And eight large technology companies --- Amazon, Anthropic, Apple,
+Cloudflare, Google, Microsoft, OpenAI and Oracle --- asked everyone else
+to move as soon as possible. The United Kingdom's National Cyber Security
+Centre weighed in on 3 December with a third position again: no practical
+threat, and upgrade by 2031.
+
+Three governments, three positions, forty-eight hours. Most writing about
+this event has tried to pick a winner. This book does not, because the
+three statements are not in conflict: the NSA is describing the long-run
+risk to sensitive data, the joint statement is describing present
+exploitability, and the NCSC is describing what is known today. Each is
+right about its own question. The one position all three share is the one
+worth planning against, and it is the one this book is built on:
+\textbf{the migration takes years, the deadlines are published, and the
+transition has to start now.}
+
+What follows is a field manual rather than a history. It has four parts.
+Part I establishes what changed and what it did not. Part II goes through
+the platforms one at a time, because \emph{``what does this look like on
+my infrastructure''} is the question that people actually bring to this
+work, and the answer is different on every platform. Part III runs five
+deployment shapes end to end. Part IV is the programme: what to inventory,
+how to sequence it, what agility means, what to buy, and what to do in
+the next thirty, ninety and three hundred and sixty-five days.
+
+A word on what this book refuses to do. It does not guess what the
+undisclosed December 2026 discoveries were, because three governments and
+eight companies declined to say and nobody else knows. It does not give
+you a per-enterprise cost figure, because no authoritative one exists and
+the market forecasts that circulate are not cost figures. It does not
+present a completed bank migration as a case study, because no published
+one was found; the regulated scenario is labelled as the analytical
+construction it is. And it does not smooth over the disagreement between
+the NSA and the joint statement, because the disagreement is the most
+useful single fact in the record, and an organisation that cites only one
+of them to its regulator will find the argument collapse under a single
+follow-up question.
+
+What the book does instead is give a default wherever the record is
+silent, so that you are never left holding a decision that somebody else
+will make for you. Every procedure is determinate. Every command shows what
+success looks like and what failure looks like. Every step carries its
+blast radius and its reversal. The reader never has to choose a policy,
+guess a value, or go and ask a vendor to be the author of the plan.
+
+And every complex term is explained the first time it appears, in plain
+words, with the formal term in brackets. The glossary at the back is a
+promise as much as a convenience: if a term is not in it, it does not
+belong in the book.
+
+\newpage
+
+% ---- How to use this book ----------------------------------------------
+\chapter*{How to Use This Book}
+\addcontentsline{toc}{chapter}{How to Use This Book}
+
+This book has four parts and can be read in more than one order.
+
+\textbf{Part I --- what changed.} Chapters 1 to 4. Read them in order if
+you are new to the subject, because everything later depends on the
+distinction Chapter 2 draws between a quantum computer and an
+AI-assisted cryptanalyst, and on the arithmetic of Chapter 3. If you
+are here because a committee asked you a question, Chapter 1 and Chapter
+4 will give you the answer and the citation for it.
+
+\textbf{Part II --- the state of the art, platform by platform.} Chapters 5
+to 15. Chapter 5 is the standards, and it is the chapter to read if you
+need to know what the algorithms are and what they cost on the wire.
+Chapters 6 to 9 are the four major cloud providers, written as a
+comparable set: each one answers the same six questions, so two of them
+can be read side by side. Chapter 10 is Cloudflare, which is the only
+major provider publishing a per-property measurement, and it is the
+chapter that tells you how to produce your own. Chapters 11 to 14 cover
+the managed edge, the network appliances, the certificate authorities and
+the hardware. Chapter 15 is the regional map, and it is the chapter that
+tells you which national policy forces what.
+
+\textbf{Part III --- the scenarios.} Chapters 16 to 20. Five deployment
+shapes, each run end to end: one nginx server, containers and Kubernetes,
+the regulated multi-cloud estate, branch and remote access, and the
+device estate. Find the one that matches your estate and read it; they
+are written to be used rather than read.
+
+\textbf{Part IV --- the programme.} Chapters 21 to 28. Discovery, the
+cryptographic bill of materials, sequencing, agility, the vendor map by
+job, the five organisation shapes, the board brief, and the first year.
+If you are going to do only one thing from this book, make it Chapter 21.
+
+Three conventions are worth knowing in advance. First, every number
+carries its provenance: a measured quantity is cited to its source, a
+forecast is marked as a forecast, and a second-hand figure is marked as
+second-hand at the point it is used. Second, the book distinguishes what
+is \emph{shipped} from what is \emph{announced}; a great deal of the
+post-quantum literature is the second kind. Third, where the record
+disagrees --- and it disagrees about several things that matter --- the
+disagreement is reported rather than resolved by assertion.
+
+Finally, the artefacts. The research behind every claim, with its
+evidential class, the scenario library in full, the worked examples, the
+platform reference sheets and the verification gates are carried in the
+accompanying repository under the same open licence, so that anything in
+this book can be checked rather than believed.
+
+\newpage

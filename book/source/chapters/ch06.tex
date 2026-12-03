@@ -1,0 +1,283 @@
+\chapter{Amazon Web Services: The Hop-by-Hop Map}
+\label{ch:aws}
+
+AWS publishes a post-quantum cryptography readiness table, and it is the
+most useful document any major provider has produced. It classifies every
+service as \emph{transparent} or \emph{opt-in}, which is exactly the
+classification an enterprise needs for a risk register. This chapter walks
+that table hop by hop, because the failures are not in the services that
+work. They are in the connections between the services.
+
+\begin{scopebox}{Scope}
+This chapter covers the AWS services that have post-quantum support and the
+connections between them. It does not cover Azure, Google Cloud or Oracle,
+which are Chapters 7, 8 and 9, and it does not cover the appliances in
+front of AWS, which are Chapter 12.
+\end{scopebox}
+
+\section{What sits at the bottom}
+
+Everything in AWS that does cryptography ultimately calls a library, and the
+library is \idx{AWS-LC}. It is the first library to carry FIPS 140-3
+validated ML-KEM support, and it is the reason the rest of the platform
+moved as fast as it did. When a service below says \emph{hybrid ML-KEM},
+it means the TLS stack terminated there negotiated a hybrid group.
+
+AWS's own framing of the programme is short: \emph{``We are delivering
+ML-KEM for PQ confidentiality and ML-DSA for digital signatures.''}
+
+\section{The service table}
+
+\begin{table}[htbp]
+\centering
+\caption{The AWS post-quantum services, classified the way AWS classifies
+them. \emph{Transparent} means the service participates without your
+configuration; \emph{opt-in} means you must turn it on.\label{tab:aws-services}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.30\textwidth} L{0.20\textwidth} L{0.14\textwidth} X}
+\toprule
+Service & Capability & Since & Default or opt-in \\ \midrule
+Amazon CloudFront & Hybrid ML-KEM, viewer side & Sep 2025 & \textbf{On by
+default} across existing security policies, no configuration \\
+AWS KMS & Hybrid ML-KEM TLS on non-FIPS API endpoints & Apr 2025 &
+Transparent; the client SDK must also offer the hybrid group \\
+AWS Certificate Manager & Hybrid ML-KEM & Apr 2025 & Transparent; customers
+update clients \\
+AWS Secrets Manager & Hybrid ML-KEM & Apr 2025 & Transparent \\
+AWS Payment Cryptography & Hybrid ML-KEM & --- & Generally available \\
+Application Load Balancer & PQ TLS listener policies & Nov 2025 &
+\textbf{Opt-in} \\
+Network Load Balancer & PQ TLS listener policies & Nov 2025 & \textbf{Opt-in} \\
+Amazon S3 (regional, Tables, Express One Zone, Vectors, PrivateLink) &
+Hybrid ML-KEM & Nov 2026 & Where the client offers it \\
+Amazon IAM & Hybrid ML-KEM & --- & Where the client offers it \\
+AWS KMS & ML-DSA signing keys & Jun 2025 & Generally available \\
+AWS Private CA & ML-DSA roots and issuance & Nov 2025 & Generally available \\
+AWS CloudHSM & ML-DSA operations & --- & \textbf{Preview} \\
+Secrets Manager Agent 2.0.0+, Lambda Extension v19+, CSI Driver 2.0.0+ &
+Hybrid ML-KEM from the client side & Apr 2026 & Yes \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{The hop table: the part that surprises people}
+
+Every row below is a separate connection with a separate configuration.
+Turning on post-quantum cryptography at one row protects that row and does
+nothing for the next.
+
+\begin{table}[htbp]
+\centering
+\caption{The AWS hop map. Read it as a sequence, not a list.\label{tab:aws-hops}}
+\small
+\begin{tabularx}{\textwidth}{L{0.42\textwidth} X}
+\toprule
+Hop & Post-quantum status \\ \midrule
+Client to CloudFront & Supported (TLS 1.3 only) \\
+CloudFront to origin & \textbf{No ML-KEM listed} \\
+Client to ALB or NLB & Supported with a post-quantum TLS policy \\
+ALB to target & Uses the post-quantum policy when the listener has one \\
+Client to API Gateway & REST APIs only, with a post-quantum policy \\
+API Gateway to backend & \textbf{Egress is TLS 1.2 only, so no post-quantum
+key exchange} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{trapbox}{Trap: the row that will surprise you}
+The API Gateway row is the one that catches organisations out. A client
+connects to an API Gateway endpoint, negotiates a hybrid post-quantum group,
+and believes its traffic is protected by that group. It is not. The
+\emph{outbound} connection from the gateway to your backend is TLS 1.2
+only, and TLS 1.2 has no hybrid post-quantum key exchange. The protection
+ends at the gateway.
+
+The same pattern appears in less obvious forms elsewhere: an API gateway,
+a message broker, an extract-transform-load job, a managed database
+connection, or anything that re-encrypts. If a component terminates TLS and
+re-establishes it, the post-quantum guarantee stops there unless that
+second leg has been done too.
+
+\textbf{Blast radius if you ignore it:} none. Nothing breaks. That is
+precisely why it goes unnoticed for years.
+\end{trapbox}
+
+\section{The steps}
+
+\begin{enumerate}
+\item \textbf{Do nothing at the edge.} CloudFront negotiates a hybrid
+post-quantum group for viewer connections by default, across existing
+security policies, with no configuration. There is nothing to turn on and
+nothing to break.
+
+\item \textbf{Apply a post-quantum TLS policy to every ALB and NLB
+listener.} This is opt-in and it must be applied to new \emph{and}
+existing resources. ELB, Transfer Family and API Gateway are
+customer-configurable, which means the responsibility is yours, not
+Amazon's.
+
+\item \textbf{Decide the client side, and then do not skip it.} KMS,
+Certificate Manager and Secrets Manager are transparent on the server
+side. That means the \emph{server} will accept a hybrid group. It does
+not mean your client will \emph{offer} one. A client that offers only
+classical groups gets a classical handshake and nothing is wrong. This is
+the most common reason an organisation believes it has migrated and has
+not.
+
+\item \textbf{Upgrade the client-side workloads.} Secrets Manager Agent
+2.0.0 or later, Lambda Extension v19 or later, and CSI Driver 2.0.0 or
+later. These are the components that connect to the service; if they are
+older they will not offer the hybrid group.
+
+\item \textbf{Turn on hybrid key exchange for S3, IAM and Payment
+Cryptography.} These are transparent from the service side and depend
+entirely on the client.
+
+\item \textbf{Move to ML-DSA signatures, in this order.} KMS first, which
+has been generally available since June 2025. Then Private CA roots and
+issuance, generally available since November 2025. CloudHSM ML-DSA is
+still in preview and you should not build on it.
+
+\item \textbf{Measure it.} This is the step nobody takes, and it is the
+one that turns a configuration change into evidence.
+\end{enumerate}
+
+\begin{workedbox}{Worked example: proving that a fleet is actually hybrid}
+The setting is one ALB in front of an EC2 Auto Scaling group, with a
+CloudFront distribution in front of the ALB. The question is not
+\emph{``is the configuration correct''} but \emph{``what fraction of real
+connections negotiated the hybrid group''}.
+
+\textbf{Step one: apply the policy.} The ALB listener's SSL policy is the
+field. Choose the policy whose name in the AWS console contains
+\texttt{ML-KEM} --- that is the determinate selection rule, and it is
+stable across the policies AWS publishes. Apply it to the listener, not to
+the target group.
+
+\begin{Verbatim}
+aws elbv2 modify-listener \
+  --listener-arn arn:aws:elasticloadbalancing:eu-west-1:111122223333:\\
+listener/app/my-alb/50dc6c495c0c9188/f2f7dc8efc522ab2 \
+  --ssl-policy <the policy whose name contains ML-KEM> \
+  --region eu-west-1
+\end{Verbatim}
+
+\textbf{What success looks like:} the command returns no output and exits
+zero.
+
+\textbf{What failure looks like:} an \texttt{InvalidSslPolicy} error, which
+means the policy string is not one AWS publishes in that region. Check the
+list first with:
+
+\begin{Verbatim}
+aws elbv2 describe-ssl-policies --region eu-west-1
+\end{Verbatim}
+
+\textbf{Step two: prove the listener has it.} The check is the listener
+description, and the field to look for is the policy name you just set:
+
+\begin{Verbatim}
+aws elbv2 describe-listeners \
+  --listener-arns <the listener arn> --region eu-west-1 \
+  --query 'Listeners[].SslPolicy'
+\end{Verbatim}
+
+\textbf{What success looks like:} the policy name you applied, echoed back.
+
+\textbf{Step three: measure real traffic.} Configuration proves intent;
+CloudTrail proves reality. AWS records the negotiated key exchange in the
+\texttt{tlsDetails.keyExchange} field of the CloudTrail event. Query it
+over the last day and count the groups:
+
+\begin{Verbatim}
+aws cloudtrail lookup-events \
+  --lookup-attributes AttributeKey=EventName,AttributeValue=ApiCall \
+  --region eu-west-1 --max-results 50 \
+  --query 'CloudTrailEvents[].CloudTrailEvent' --output text \
+  | jq -r 'select(.tlsDetails) | .tlsDetails.keyExchange' \
+  | sort | uniq -c | sort -rn
+\end{Verbatim}
+
+\textbf{What success looks like:} a dominant line reading
+\texttt{X25519MLKEM768}, with a smaller \texttt{X25519} line for the
+clients you have not upgraded.
+
+\textbf{What failure looks like:} a dominant \texttt{X25519} line. That is
+not a server problem: it is the client-side upgrade from step four above,
+and it is invisible from the load balancer.
+
+\textbf{Blast radius of step one:} a listener with a post-quantum policy
+that a client cannot negotiate will fail the handshake, not downgrade. That
+is a real risk with old clients, so make the change in a maintenance
+window and watch the error rate. \textbf{Reversal:} reapply the previous
+policy with the same command and the previous policy string.
+\end{workedbox}
+
+\begin{measurebox}{Measurement}
+Do not report \emph{``we enabled post-quantum''}. Report \emph{``98 per
+cent of sampled connections negotiated the hybrid group over the seven days
+ending on this date''}. The first is a configuration claim, which is worth
+nothing on its own. The second is a measurement, and it is what an auditor
+or a regulator will ask for. Chapter 10 shows how Cloudflare publishes the
+same number for its edge, and how you can compute it for your own
+properties.
+\end{measurebox}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig_provider_matrix.pdf}
+\caption{Provider readiness, compared. Vendor-reported and dated: the edge is on by default everywhere, and the load balancer is opt-in everywhere.\label{fig:provider-matrix}}
+\end{figure}
+
+\section{Comparative example: the same question on three clouds}
+
+The most common question in this field is \emph{``what does this look like
+on my platform''}, and the most useful answer is a side-by-side view of the
+same three services.
+
+\begin{table}[htbp]
+\centering
+\caption{The edge, the load balancer and the key manager, compared. This is
+the shape of the comparison the rest of Part II expands.\label{tab:cloud-compare}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.16\textwidth} L{0.28\textwidth} L{0.28\textwidth} X}
+\toprule
+& AWS & Azure & Google Cloud \\ \midrule
+Edge & CloudFront, on by default since Sep 2025 & Azure Front Door, hybrid
+TLS 1.3 documented Nov 2026 & Google Front End, not customer-configurable \\
+Load balancer & ALB and NLB, opt-in, Nov 2025 & Application Gateway,
+\fld{TlsPolicy-PQC-Preview}; Front Door separately & Application and proxy
+load balancers, opt-in via the SSL policy, and \textbf{frontend only} \\
+Key manager & AWS KMS, ML-DSA since Jun 2025 & Azure Key Vault, rolling out
+2026--2027, tier and region limited & Cloud KMS, generally available for
+ML-KEM, ML-DSA and SLH-DSA \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Two things fall out of that table. First, \textbf{the edge is on by default
+everywhere and the load balancer is opt-in everywhere}, which is why the
+load balancer is where your first configuration work is. Second,
+\textbf{Google Cloud's load balancer does post-quantum key exchange only on
+the frontend}, meaning the connection to your backend is classical unless
+you handle it yourself. That is the same class of gap as the AWS API
+Gateway egress, and it is a pattern rather than an accident: a component
+that terminates TLS owns the second leg, and the provider generally cannot
+change it for you.
+
+\begin{keytakeaways}
+\item Read the AWS table as a sequence of independent connections. A
+post-quantum configuration at one hop protects that hop only.
+\item CloudFront is already post-quantum. Your first work is at the load
+balancer, and the first failure mode is the client that does not offer the
+hybrid group.
+\item The API Gateway egress is TLS 1.2 only. Protection ends at the
+gateway unless you fix the second leg.
+\item Transparent on the server side is not the same as hybrid in practice.
+The client has to offer the group, which means the client-side component
+versions matter.
+\item Measure with CloudTrail's \fld{tlsDetails.keyExchange}. Configuration
+is not evidence.
+\end{keytakeaways}
+
+\newpage

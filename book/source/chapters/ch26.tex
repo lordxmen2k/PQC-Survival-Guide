@@ -1,0 +1,227 @@
+\chapter{Programmes by Organisation Type}
+\label{ch:orgtypes}
+
+The migration mechanics are the same in every organisation. What changes is
+the binding constraint: which obligation is live, which resource is scarce,
+and what failure looks like. This chapter is the five-way comparison, and
+it is written so that a reader can find their own shape and read the
+relevant part.
+
+\begin{scopebox}{Scope}
+This chapter is about programmes at the organisational level. The mechanics
+are in Part III and the artefacts are in Part IV. If you are looking for
+a procedure, it is not here.
+\end{scopebox}
+
+\section{The five shapes at a glance}
+
+\begin{table}[htbp]
+\centering
+\caption{The five organisation types. The third column is the one that
+decides the plan.\label{tab:orgtypes}}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{0.17\textwidth} L{0.22\textwidth} L{0.19\textwidth} X}
+\toprule
+Type & Live obligation & Scarce resource & What failure looks like \\ \midrule
+Small business & PCI DSS v4.0.1 requirements 12.3.3 and 4.2.1.1, if you
+take card payments & Your own time & A renewal you forgot, or a supplier
+you never asked \\
+Mid-market & Your customers' data retention and your own risk appetite &
+Security-team hours, and authority over teams you do not own & A programme
+that stalls at the first build pipeline it does not own \\
+Regulated financial institution & PCI DSS since 31 March 2025; the EU
+roadmap names finance a high-risk use case with 21 December 2030 &
+Regulator confidence & Arriving at a supervisory meeting with no
+inventory \\
+Critical infrastructure & The EU roadmap names water, energy, health care
+and transport as high-risk use cases, 21 December 2030 & The ability to
+touch operational technology & An operational technology device that
+cannot be patched in year five and was ordered in year one \\
+Public sector & EO 14412: key establishment by 31 December 2030, digital
+signatures by 31 December 2031, for US federal agencies & A change
+advisory board & A written answer that does not exist when it is asked for
+\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Small business: three tasks, and only one is yours}
+
+A business with fewer than fifty staff, no security team and outsourced IT
+is not running a migration programme. It is running three tasks, and the
+honest scoping matters because the industry sells programmes to people who
+need three tasks.
+
+\begin{enumerate}
+\item \textbf{Find out whether you hold anything that has to stay secret}
+for a decade. For most small businesses the answer is no, or nearly no.
+Payment card data is the exception.
+\item \textbf{Make sure the thing you do control is protected.} For most,
+that is one domain name and one web server.
+\item \textbf{Ask your suppliers what they are doing.} Your host, your
+payment processor, your accounting software. Most of your cryptography is
+theirs, and several of them have already moved.
+\end{enumerate}
+
+\begin{contextbox}{Context note}
+You are probably already more protected than you think. The large
+platforms turned on hybrid post-quantum key agreement by default across
+2025 and 2026, and most small businesses run on those platforms. If your
+website is behind Cloudflare, CloudFront, Azure Front Door or Google Cloud
+load balancing, your browser-to-edge traffic is already post-quantum. The
+thing you still own --- the web server behind it --- is where to start.
+\end{contextbox}
+
+The live obligation, where there is one, is PCI DSS. Requirements 12.3.3
+and 4.2.1.1 have applied since 31 March 2025 and require a cipher suite
+and protocol inventory, viability monitoring and a response plan reviewed
+at least every twelve months, and a trusted key and certificate inventory.
+This is the one binding obligation in this book that most small
+businesses already have without knowing it.
+
+\section{Mid-market: the constraint is change, not budget}
+
+Fifty to two thousand staff, two to five security people, several public
+applications, a mix of cloud and on-premises, an internal certificate
+authority, and a board that has started asking questions.
+
+You are at the point where a migration programme is worth running and a
+migration service is not worth buying. The programme that fits is:
+\textbf{inventory, hybrid at the edge, then your own code}. Skip the private
+certificate authority work unless you already run one.
+
+\begin{contextbox}{Context note}
+The constraint is not budget, it is change. A mid-market organisation can
+usually find money for this. What it cannot usually find is the authority to
+change a build pipeline owned by another department. The programme that
+succeeds finds the smallest set of changes with the largest coverage ---
+usually the edge --- and treats everything else as a proposal rather than a
+project.
+\end{contextbox}
+
+Two specific things are due in this shape regardless of the cryptography.
+The first is the certificate renewal cadence: from 15 March 2027 publicly
+trusted certificates are reissued five times a year, and if you have no
+automated renewal that is a larger operational change than the algorithms.
+The second is that your suppliers are changing underneath you, and the
+organisation that already consumes post-quantum is the one that gets the
+support ticket answered.
+
+\section{Regulated financial institution: read the regulation as a specification}
+
+A bank, insurer, payment institution or asset manager under DORA, PCI DSS
+and national supervision. This is the hardest organisational shape in the
+book, and the one where a wrong answer has consequences beyond your own
+estate.
+
+\textbf{Three regulators are already involved in your cryptography without}
+\textbf{saying so:} the card scheme through PCI DSS, the European Union
+through DORA and the post-quantum roadmap, and your national supervisor
+through whatever it has issued.
+
+\begin{trapbox}{Trap: treating the deadline as a risk decision}
+The mistake in this shape is to treat the published dates as something to
+weigh against the business. They are not a risk to be balanced; they are a
+specification to be met. \emph{The work is not to decide whether to
+migrate; it is to produce the evidence that you have.}
+
+That changes the shape of the conversation with a supervisor entirely. You
+arrive with a scope test, an inventory, a dated plan and a measurement, and
+the conversation is about whether the plan is adequate. You arrive without
+them and the conversation is about whether you understand your own estate,
+which is a much harder conversation to have.
+\end{trapbox}
+
+And this is the shape where the data-lifetime argument is strongest,
+because customer identity and payment records carry ten to thirty years of
+retention. No quantum timeline moves that number, and it is the number
+that sets the deadline.
+
+\begin{evidencebox}{Evidence note}
+Chapter 18 walks the regulated multi-cloud estate in detail, and it is
+flagged there as an analytical construction. No published case study of a
+completed bank migration to post-quantum cryptography was found in the
+research for this book. The procedures are sound and the dates are real,
+but nobody has published what it actually cost, and you should expect to
+build your own cost model rather than borrow one.
+\end{evidencebox}
+
+\section{Critical infrastructure: two estates, not one}
+
+Energy, water, health care, transport, digital infrastructure. Often
+state-owned or heavily regulated. Long asset lifetimes, operational
+technology mixed with information technology, and physical consequences of
+a failed system.
+
+\textbf{The EU names this shape explicitly.} The NIS Cooperation Group
+roadmap lists water, energy, health care and transportation among the
+high-risk use cases, with 21 December 2030 as the date after which
+quantum-vulnerable public-key cryptography shall not be used on its own.
+
+\textbf{The calculation is different here.} Operational technology has an
+operational lifetime measured in decades and a patching cadence measured
+in years. A device installed today has to have the right cryptographic
+decision for twenty years. That is not the same calculation as an
+enterprise one, and it is the reason the operational technology estate
+should be classified from the start rather than discovered in year two.
+
+\begin{trapbox}{Trap: classifying operational technology by network diagram}
+Do not classify operational technology by where it sits on the network.
+Classify it by \emph{who can change the software}. An operational
+technology device whose firmware was signed at manufacturing and cannot be
+re-signed without the vendor is a different class from a device whose
+firmware you rebuild. The first is a gate exercise with a supplier
+conversation attached; the second is an ordinary migration task.
+\end{trapbox}
+
+A failure in this estate is physical, not financial, which means the
+consequence ordering that decides your priorities comes from your safety
+case rather than from the algorithm list. Nobody in this book can tell you
+which system to fix first, because that answer is not a cryptographic one.
+
+\section{Public sector: the machinery is documented, and you may copy it}
+
+A government department or agency. Constrained procurement, published
+transparency obligations, a change advisory board that must approve
+anything, and a need to show a written answer to a question that may come
+from a legislature, an audit office, or a newspaper.
+
+\textbf{You are the audience the machinery was written for.} Executive
+Order 14412 describes how a migration programme is run, in terms you can
+copy directly: a named migration lead reporting to the chief information
+officer, a testable scope test, an inventory reviewed before the plan,
+and shared procurement and joint training so that a small body buys what
+a large one buys. That is an advantage, and it is unusual.
+
+\textbf{Your deadline is probably the earliest of any organisation type.} The
+United States federal dates are the sharpest published anywhere: key
+establishment by 31 December 2030 and digital signatures by 31 December
+2031, with the NIST pilot completed by 31 December 2027. Most other
+jurisdictions are later or softer.
+
+\begin{contextbox}{Context note}
+You will be asked for evidence, not assurance. A legislative committee, an
+audit office and a newspaper will each ask the same question, and the
+answer has to be a document. \emph{Programme documents are the deliverable}
+for this organisation type, and the dates and structure of EO 14412 are a
+working template for one.
+\end{contextbox}
+
+\begin{keytakeaways}
+\item Five shapes, five different binding constraints. The mechanics are
+identical; the constraint is not.
+\item Small business: three tasks, and the payment-card obligation is
+usually the only live one. You are probably already more protected than
+you think.
+\item Mid-market: the constraint is authority over other teams, not
+budget. Inventory, edge, then your own code.
+\item Regulated finance: read the regulation as a specification. The work
+is producing the evidence, not deciding whether to migrate.
+\item Critical infrastructure: two estates, and the operational technology
+one is classified by who can change the software, not by the network
+diagram.
+\item Public sector: the machinery is documented and free to copy. Your
+deliverable is a document.
+\end{keytakeaways}
+
+\newpage

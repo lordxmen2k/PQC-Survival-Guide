@@ -11,6 +11,7 @@
 | Edition | 2026 First Edition |
 | Licence | Apache License 2.0 |
 | Repository | github.com/lordxmen2k/PQC-Survival-Guide |
+| DOI | 10.5281/zenodo.24787405 |
 
 ## What lives where
 
@@ -70,6 +71,32 @@ Every chapter carries at least one example and at least one note.
 ### Rule 5 — Nothing guessed
 
 Every claim carries a source and a date. Numbers are cross-checked against two independent sources, or marked as single-source. Where the record is silent, the book says so.
+
+## The chapter plan, as revised (3 December 2026)
+
+The original blueprint in `research/RESEARCH_BASE.md` section 12 listed 26 chapters.
+The manuscript as written has 28. The revision was made in writing before the
+extra chapters were written, and the mapping is recorded here.
+
+| Original plan | As written | Why |
+|---|---|---|
+| 16. Scenario 1, one nginx server | 16 | unchanged |
+| 17. Scenario 2, containers, Kubernetes and the mesh | 17 | unchanged |
+| 18. Scenario 3, the regulated multi-VPC bank | 18 | unchanged |
+| 19. The long tail: IPsec, BGP and RPKI, DNS, email, code signing, data at rest, IAM | 19 and 20 | Split. Chapter 19 is branch offices and remote access, which is a deployment shape with its own mechanics. Chapter 20 is devices, IoT and embedded, where the crypto lives in firmware and cannot be changed quickly. The protocol long tail stays where it belongs, in the appliance chapter and the certificate chapter. |
+| 20. Discovery | 21 | Renumbered only |
+| 21. The CBOM | 22 | Renumbered only |
+| 22. Sequencing | 23 | Renumbered only |
+| 23. Crypto agility | 24 | Renumbered only |
+| 24. The vendor map by job | 25 | Renumbered only |
+| 25. Risk, cost and the board brief | 26 and 27 | Split. Chapter 26 is programmes by organisation type, which the scenario ladder needs as a chapter of its own rather than as five appendices. Chapter 27 is risk, cost and the board. |
+| 26. What to do in the next 30, 90 and 365 days | 28 | Renumbered only |
+| Appendices | Glossary, references, further reading, colophon, index | The appendices are back matter rather than numbered chapters, which is the normal shape for a field manual. |
+
+Nothing in the original plan was dropped. The two splits exist because a
+deployment shape with its own mechanics and an organisation shape with its own
+binding constraint each need a chapter of their own; the research base
+already carried the material for both.
 
 ## The chapter template
 

@@ -1,0 +1,239 @@
+\chapter{The Arithmetic That Sets Your Deadline}
+\label{ch:arithmetic}
+
+There is a three-term inequality, published by Michele Mosca in 2015, that
+decides whether an organisation has a post-quantum problem. It has one
+term you know exactly, one term you control, and one term nobody knows.
+Almost every failure to plan is a failure to notice that the first two are
+the ones that matter.
+
+\begin{scopebox}{Scope}
+This chapter derives the deadline. It does not set the programme, which is
+Part IV, and it does not give a date you can put on a wall \textemdash{} no
+authority has published a quantum computer date, and this book will not
+invent one. What it gives instead is a method for computing your own
+deadline from two numbers you already control.
+\end{scopebox}
+
+\section{The inequality}
+
+Mosca's inequality is:
+
+\begin{equation}\label{eq:mosca}
+x + y > z
+\end{equation}
+
+where
+
+\begin{itemize}
+\item $x$ is the number of years that the data you use must remain secret. It
+is a property of your business, not of technology. For a bank it is often
+ten to thirty years, because of retention law and because the consequences of
+disclosure persist for as long as the information is commercially useful.
+
+\item $y$ is the number of years the migration takes. This is the term you
+control, and it is the term the whole of Part IV of this book is about.
+
+\item $z$ is the number of years until a cryptographically relevant quantum
+computer exists. It is unknown, it is disputed, and no authority has
+published a forecast.
+\end{itemize}
+
+If $x + y > z$, you have a problem: the day your data has to stay secret
+long enough matters, the migration will not be finished by then, and
+somebody who records your traffic now may be able to read it later.
+
+\begin{workedbox}{Worked example: the three terms, computed}
+Take a payments processor that holds cardholder data for a five-year
+settlement window and retains fraud models over a ten-year horizon because
+the regulator reviews model decisions retrospectively.
+
+\textbf{The $x$ term.} Ten years, from the retrospective review window. Not
+five: the settlement data is only the recent part. $x = 10$.
+
+\textbf{The $y$ term.} Part IV of this book describes a programme that has
+four phases. Under the sequencing it recommends \textemdash{} edge first,
+then certificates, then the platform, then the application layer \textemdash{}
+the edge phase is days, because it is already done by the CDN. The
+certificate phase depends on a public CA that does not yet exist, so it
+cannot complete before the Merkle Tree Certificate path reaches production.
+The platform phase is bounded by your cloud provider's roadmap, which
+Google publishes as 2027 for confidentiality and 2028 for signatures. The
+application phase is bounded by your own release cycle.
+
+For an organisation of this size, with the sequencing in Part IV, a planning
+assumption of $y = 6$ years is defensible: two years of discovery and
+sequencing, two years of platform work, and two years of application work
+that cannot begin until the platform work produces a stable API. That
+assumption is \emph{this book's}, not a published figure, and it is marked
+as an assumption wherever it is used, because no authoritative per-enterprise
+cost figure exists \textemdash{} Chapter 7 says so explicitly rather than
+quoting a market forecast as though it were one.
+
+\textbf{The $z$ term.} Unknown. And here is the observation that makes the
+whole exercise tractable: \emph{you do not need to know $z$.}
+
+The inequality has to hold for the \emph{worst plausible} $z$. If a
+cryptographically relevant quantum computer arrives in fifteen years, then
+$x + y = 10 + 6 = 16 > 15$, and you have a problem \textemdash{} barely, but
+you have one. If it arrives in twenty-five years, you are fine. If it
+arrives in eight, you are not. The term you cannot bound is $z$; the terms
+you can are $x$ and $y$. So the exercise is not \emph{``when will the
+quantum computer come''}, which is unanswerable, but \emph{``what $y$ can
+I commit to, given an $x$ I know?}''.
+
+That reformulation is the entire planning method. It turns an unanswerable
+question into a budget question, and a budget question can be put to a
+board.
+\end{workedbox}
+
+\section{The $x$ term: how long must the data stay secret?}
+
+Most organisations have never written this number down, which is why the
+whole exercise stalls. It is not a hard question; it is an unfound one.
+
+\begin{table}[htbp]
+\centering
+\caption{Starting points for the $x$ term. These are the categories a law, a regulator or a contract will already have fixed, and the places to look for the number.\label{tab:x-term}}
+\small
+\begin{tabularx}{\textwidth}{L{0.26\textwidth} L{0.20\textwidth} X}
+\toprule
+Data & $x$ & Where the number comes from \\ \midrule
+Payment card data & 5--10 years & Contractual retention, and PCI DSS
+scope \textemdash{} plus the acquirer's own obligations \\
+Medical records & 10--20 years & Statutory retention in most jurisdictions;
+in some, indefinitely for paediatric records \\
+Tax records & 5--10 years & Statutory; in several jurisdictions 10 years,
+with archival obligations beyond that \\
+National security material & 25--50 years & Classification policy; CNSA 2.0
+assumes decades of secrecy for the systems it covers \\
+Source code and build artefacts & 5--20 years & Often the longest-lived
+commercial asset you hold, because it can be analysed offline forever \\
+Commercial secrets in email & 3--7 years & Discretion of the business, but
+usually the longest-lived category on the corporate mail system \\
+Customer personal data & 5 years minimum & Breach notification without undue
+delay; erasure rules limit retention in the other direction \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{contextbox}{Context note}
+Watch for the long tail in your own estate. The obvious categories are not
+usually the longest-lived ones. A signing key used to validate software you
+shipped years ago has to remain valid for as long as somebody might install
+that software \textemdash{} which is unbounded. A certificate used to
+validate an audit record has to outlive the audit window, which is often a
+retention rule nobody thinks of as cryptography. In Chapter 20 this shows up
+as \emph{age of the oldest key you still trust}, which is one of the most
+informative numbers in the whole inventory.
+\end{contextbox}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig_mosca.pdf}
+\caption{The three terms of the deadline arithmetic. Two of them are under your control, and the third does not have to be known.\label{fig:mosca}}
+\end{figure}
+
+\section{The $y$ term: the only one you can move}
+
+The reason $y$ dominates planning is that it is the only term with a lever
+attached. $x$ is fixed by law and by business. $z$ is fixed by physics, and
+by nothing anyone can do about. $y$ is a function of how you sequence the
+work, and Part IV exists because $y$ can be cut substantially by choosing
+the order correctly.
+
+The single most important fact in this book for the $y$ term is this:
+\textbf{the edge is already done}. Browsers negotiate hybrid post-quantum
+TLS by default. Every major content delivery network does too. Cloudflare,
+AWS CloudFront, Google Front End, Azure Front Door and Akamai all
+terminate TLS with a hybrid group enabled without any configuration by you.
+
+The origin behind the edge is where the work is. The origin servers that
+support post-quantum key exchange were measured at roughly 13 per cent in
+2026. So the network layer \textemdash{} which sounds like the biggest part
+of a typical estate \textemdash{} is largely complete, and the application
+layer \textemdash{} which sounds like the smallest \textemdash{} is where
+the remaining months are.
+
+\begin{evidencebox}{Evidence note}
+The origin-readiness figure comes from Cloudflare's own measurement of
+traffic it terminates, and is a measurement of \emph{Cloudflare-visible}
+origins, not of the internet. Treat it as an indicator of the shape of the
+problem \textemdash{} a managed edge is done, an origin is not \textemdash{}
+rather than as a precise global figure. The underlying data is published and
+the measurement method is described in Chapter 10, so you can compute the
+same number for your own properties with the same tooling.
+\end{evidencebox}
+
+\section{The second inequality, and the one people forget}
+
+Mosca's inequality is about \emph{when} you must finish. There is a second,
+sharper form that is about \emph{what you must stop doing today}, and it is
+the one that creates real deadlines in 2027 rather than 2030.
+
+If you are still using quantum-vulnerable public-key cryptography in year
+$y$, you are encrypting data you will need to be able to read in year $y + z$.
+That is the harvest-now-decrypt-later exposure, and it arrives \emph{now},
+not when the quantum computer does.
+
+Operationally this means: \textbf{every new deployment, renewal and}
+\textbf{long-lived data store created from now on is a bet on the timing}
+\textbf{question.} A certificate you issue today with an ECDSA key, for a
+system whose traffic you expect to need to keep confidential for a decade,
+is a certificate that may need to be replaced under adversary-held
+ciphertext.
+
+This is why \emph{doing nothing} is not a neutral position. The cost of
+delay is not only the deadline being missed. It is new classical
+deployments adding to a backlog that will have to be cleared later, at a
+worse time and a higher cost.
+
+\begin{workedbox}{Worked example: the cost of a year of delay, computed}
+An organisation renews a set of certificates every ninety days. Suppose it
+issues four thousand certificates a year across its estate, all ECDSA.
+
+If it does nothing for one year, it has issued four thousand certificates
+whose private keys could eventually be recovered from their public keys.
+Replacing them early costs a reissue now. Replacing them after the fact
+means doing it under a deadline, with the interruption that a deadline
+causes, in the year when everything else is also due.
+
+The arithmetic is not about cryptography. It is about the difference
+between work you schedule and work that is imposed on you. That is the
+entire argument for sequencing the \emph{cheap, already-finished} work
+first: it converts imposed work into scheduled work.
+\end{workedbox}
+
+\section{What this means for the plan}
+
+\begin{table}[htbp]
+\centering
+\caption{What each term tells you to do.\label{tab:terms-actions}}
+\small
+\begin{tabularx}{\textwidth}{L{0.10\textwidth} L{0.30\textwidth} X}
+\toprule
+Term & Who owns it & What you do with it \\ \midrule
+$x$ & Law, contracts, your business & Write it down per data category in the
+first month. It is the input to everything else and it costs one workshop. \\
+$y$ & You & Sequence to shrink it. The edge phase is free because it is
+already done; the application phase is what is long. \\
+$z$ & Nobody & Do not plan around a forecast of $z$. Plan around the worst
+case that is consistent with $x$ and $y$ being the only terms you control. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{keytakeaways}
+\item $x + y > z$. Know $x$, move $y$, do not forecast $z$.
+\item $x$ is a property of your business. It is knowable this month, and it
+is the input to every deadline in this book.
+\item $y$ is the term you control. It is cut by sequencing, not by buying
+anything.
+\item $z$ does not need to be known. Reformulate the question as: what $y$
+can I commit to, given an $x$ I know? That is a budget question, and it can
+be put to a board.
+\item Doing nothing is not neutral. New deployments from today add to a
+backlog that will have to be cleared later under worse conditions.
+\end{keytakeaways}
+
+\newpage
