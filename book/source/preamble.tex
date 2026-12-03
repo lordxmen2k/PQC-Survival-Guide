@@ -1,0 +1,68 @@
+% =====================================================================
+%  The PQC Survival Guide — preamble
+%  Identity, design tokens and page furniture.
+%  XeLaTeX. No biblatex, biber, latexmk or tectonic: the reference
+%  list is typeset directly.
+% =====================================================================
+
+% ---- Standing book identity -------------------------------------------
+\newcommand{\bookTitle}{The PQC Survival Guide}
+\newcommand{\bookSubtitle}{A practical, provider-specific, region-aware guide to migrating an enterprise from classical to post-quantum cryptography}
+\newcommand{\bookAuthor}{Gerald Enrique Nelson Mc Kenzie}
+\newcommand{\bookImprint}{Tico Internet LLC}
+\newcommand{\bookEdition}{2026 First Edition}
+\newcommand{\bookLicense}{Apache License 2.0}
+\newcommand{\bookDOI}{10.5281/zenodo.PENDING}
+\newcommand{\bookFactsDate}{2 December 2026}
+\newcommand{\bookCopyright}{2026}
+
+% ---- Document class and geometry ---------------------------------------
+\documentclass[11pt,twoside,openany]{book}
+
+% ---- Colour engine -----------------------------------------------------
+\definecolor{dbg}{HTML}{0B0E14}         % page background
+\definecolor{panel}{HTML}{161B25}       % card and table tint
+\definecolor{paneledge}{HTML}{2A3340}   % card border, hairlines
+\definecolor{accent}{HTML}{6FD3E7}      % the single accent
+\definecolor{accentdim}{HTML}{3F7F8E}
+\definecolor{txt}{HTML}{E8ECF2}
+\definecolor{txtdim}{HTML}{93A0B0}
+\definecolor{amber}{HTML}{E8A94E}
+
+% ---- Packages -----------------------------------------------------------
+\usepackage{fontspec}
+\usepackage[table]{xcolor}
+\usepackage{amsmath,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{makeidx}
+\usepackage[hidelinks]{hyperref}
+
+% ---- Tables ------------------------------------------------------------
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\tabcolsep}{4pt}
+
+% ---- Boxes -------------------------------------------------------------
+\newtcolorbox{takeaway}[1]{enhanced, breakable, colback=panel,
+  colframe=paneledge, boxrule=0.5pt, leftrule=2.6pt, arc=0pt, outer arc=0pt,
+  left=10pt, right=9pt, top=8pt, bottom=8pt,
+  fonttitle=\ttfamily\bfseries\fontsize{8.2}{10}\selectfont, coltitle=accent,
+  colbacktitle=panel, coltext=txt, title={#1}, before skip=12pt, after skip=12pt}
+
+\newenvironment{keytakeaways}{%
+  \begin{takeaway}{Key Takeaways}\small\begin{itemize}\setlength{\itemsep}{3pt}\setlength{\topsep}{3pt}\relax
+}{%
+  \end{itemize}\end{takeaway}
+}
+
+% ---- Index -------------------------------------------------------------
+\makeindex
+\newcommand{\idx}[1]{\index{#1}}
+
+% ---- Build-time generated values ----------------------------------------
+\IfFileExists{generated.tex}{\input{generated.tex}}{%
+  \providecommand{\bookPages}{--}\providecommand{\bookWords}{--}}

@@ -1,0 +1,30 @@
+# LaTeX intermediates
+*.aux
+*.log
+*.out
+*.idx
+*.ind
+*.ilg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+
+# build products
+book/source/generated.tex
+book/source/.wordcount
+book/source/main.pdf
+book/source/cover_front.pdf
+book/source/cover_back.pdf
+book/output/*.pdf
+
+# scratch
+.scratch/
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+Thumbs.db
